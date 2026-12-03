@@ -6,6 +6,13 @@
 
 ## Class: TouchBar
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/8095
+```
+-->
+
 > Create TouchBar layouts for native macOS applications
 
 Process: [Main](../glossary.md#main-process)
@@ -22,11 +29,6 @@ Creates a new touch bar with the specified items. Use
 > [!NOTE]
 > The TouchBar API is currently experimental and may change or be
 > removed in future Electron releases.
-
-> [!TIP]
-> If you don't have a MacBook with Touch Bar, you can use
-> [Touch Bar Simulator](https://github.com/sindresorhus/touch-bar-simulator)
-> to test Touch Bar usage in your app.
 
 ### Static Properties
 
@@ -76,6 +78,13 @@ The following properties are available on instances of `TouchBar`:
 
 #### `touchBar.escapeItem`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9023
+```
+-->
+
 A `TouchBarItem` that will replace the "esc" button on the touch bar when set.
 Setting to `null` restores the default "esc" button. Changing this value
 immediately updates the escape item in the touch bar.
@@ -120,7 +129,7 @@ const spin = new TouchBarButton({
     const spinReels = () => {
       updateReels()
 
-      if ((Date.now() - startTime) >= spinLength) {
+      if (Date.now() - startTime >= spinLength) {
         finishSpin()
       } else {
         // Slow down a bit on each spin

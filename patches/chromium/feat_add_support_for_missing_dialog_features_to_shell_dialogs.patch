@@ -10,16 +10,17 @@ This CL adds support for the following features to //shell_dialogs:
 
 It also:
 * Changes XDG Portal implementation behavior to set default path regardless of dialog type.
-* XDG Portal implementation calls into //electron to perform version checks on the dbus thread
-  Refs https://github.com/electron/electron/issues/46652.
+* Lets the embedder raise the minimum XDG portal version through
+  SelectFileDialogLinuxPortal::SetRequiredPortalVersion(), which backs
+  Electron's --xdg-portal-required-version switch.
 
 This may be partially upstreamed to Chromium in the future.
 
 diff --git a/ui/gtk/select_file_dialog_linux_gtk.cc b/ui/gtk/select_file_dialog_linux_gtk.cc
-index f27859cf68331a415904b986e972c87b31f3a99a..e53e6200efcac4c6b8f8e6964e38fa1b36839b35 100644
+index e9455c8600765e189bba4a78aff40e4ff2df15c0..54f0ec8e97a9b642261504cd889f45f4ab0d11b6 100644
 --- a/ui/gtk/select_file_dialog_linux_gtk.cc
 +++ b/ui/gtk/select_file_dialog_linux_gtk.cc
-@@ -263,8 +263,12 @@ void SelectFileDialogLinuxGtk::SelectFileImpl(
+@@ -406,8 +406,12 @@ void SelectFileDialogLinuxGtk::SelectFileImpl(
      case SELECT_EXISTING_FOLDER:
        dialog = CreateSelectFolderDialog(type, title_string, default_path,
                                          owning_window);
@@ -34,7 +35,7 @@ index f27859cf68331a415904b986e972c87b31f3a99a..e53e6200efcac4c6b8f8e6964e38fa1b
        break;
      case SELECT_OPEN_FILE:
        dialog = CreateFileOpenDialog(title_string, default_path, owning_window);
-@@ -411,9 +415,11 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateFileOpenHelper(
+@@ -557,9 +561,11 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateFileOpenHelper(
      const std::string& title,
      const base::FilePath& default_path,
      gfx::NativeWindow parent) {
@@ -47,15 +48,7 @@ index f27859cf68331a415904b986e972c87b31f3a99a..e53e6200efcac4c6b8f8e6964e38fa1b
    SetGtkTransientForAura(dialog, parent, platform_);
    AddFilters(GTK_FILE_CHOOSER(dialog));
  
-@@ -429,6 +435,7 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateFileOpenHelper(
-     GtkFileChooserSetCurrentFolder(GTK_FILE_CHOOSER(dialog),
-                                    *last_opened_path());
-   }
-+  gtk_file_chooser_set_show_hidden(GTK_FILE_CHOOSER(dialog), show_hidden());
-   return dialog;
- }
- 
-@@ -444,11 +451,15 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateSelectFolderDialog(
+@@ -590,11 +596,15 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateSelectFolderDialog(
              ? l10n_util::GetStringUTF8(IDS_SELECT_UPLOAD_FOLDER_DIALOG_TITLE)
              : l10n_util::GetStringUTF8(IDS_SELECT_FOLDER_DIALOG_TITLE);
    }
@@ -76,17 +69,16 @@ index f27859cf68331a415904b986e972c87b31f3a99a..e53e6200efcac4c6b8f8e6964e38fa1b
  
    GtkWidget* dialog = GtkFileChooserDialogNew(
        title_string.c_str(), nullptr, GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
-@@ -470,7 +481,8 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateSelectFolderDialog(
+@@ -616,7 +626,7 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateSelectFolderDialog(
    gtk_file_filter_add_mime_type(only_folders, "inode/directory");
    gtk_file_filter_add_mime_type(only_folders, "text/directory");
-   gtk_file_chooser_add_filter(chooser, only_folders);
+   gtk_file_chooser_set_filter(chooser, only_folders);
 -  gtk_file_chooser_set_select_multiple(chooser, FALSE);
 +  gtk_file_chooser_set_select_multiple(chooser, allow_multiple_selection());
-+  gtk_file_chooser_set_show_hidden(chooser, show_hidden());
    return dialog;
  }
  
-@@ -507,10 +519,11 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateSaveAsDialog(
+@@ -653,10 +663,11 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateSaveAsDialog(
    std::string title_string =
        !title.empty() ? title
                       : l10n_util::GetStringUTF8(IDS_SAVE_AS_DIALOG_TITLE);
@@ -100,7 +92,7 @@ index f27859cf68331a415904b986e972c87b31f3a99a..e53e6200efcac4c6b8f8e6964e38fa1b
        GTK_RESPONSE_ACCEPT);
    SetGtkTransientForAura(dialog, parent, platform_);
  
-@@ -536,9 +549,10 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateSaveAsDialog(
+@@ -682,8 +693,8 @@ GtkWidget* SelectFileDialogLinuxGtk::CreateSaveAsDialog(
    gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dialog), FALSE);
    // Overwrite confirmation is always enabled in GTK4.
    if (!GtkCheckVersion(4)) {
@@ -109,11 +101,9 @@ index f27859cf68331a415904b986e972c87b31f3a99a..e53e6200efcac4c6b8f8e6964e38fa1b
 +    gtk_file_chooser_set_do_overwrite_confirmation(
 +        GTK_FILE_CHOOSER(dialog), show_overwrite_confirmation());
    }
-+  gtk_file_chooser_set_show_hidden(GTK_FILE_CHOOSER(dialog), show_hidden());
    return dialog;
  }
- 
-@@ -593,15 +607,29 @@ void SelectFileDialogLinuxGtk::OnSelectSingleFolderDialogResponse(
+@@ -759,6 +770,18 @@ void SelectFileDialogLinuxGtk::OnSelectSingleFolderDialogResponse(
  void SelectFileDialogLinuxGtk::OnSelectMultiFileDialogResponse(
      GtkWidget* dialog,
      int response_id) {
@@ -132,6 +122,7 @@ index f27859cf68331a415904b986e972c87b31f3a99a..e53e6200efcac4c6b8f8e6964e38fa1b
    if (IsCancelResponse(response_id)) {
      FileNotSelected(dialog);
      return;
+@@ -769,9 +792,11 @@ void SelectFileDialogLinuxGtk::OnSelectMultiFileDialogResponse(
    }
  
    auto filenames = GtkFileChooserGetFilenames(dialog);
@@ -146,10 +137,10 @@ index f27859cf68331a415904b986e972c87b31f3a99a..e53e6200efcac4c6b8f8e6964e38fa1b
      FileNotSelected(dialog);
      return;
 diff --git a/ui/gtk/select_file_dialog_linux_gtk.h b/ui/gtk/select_file_dialog_linux_gtk.h
-index 454854b6571d7b000e1acaf94e529d5fde962c6f..8f7e1a633e9223b5dd3fb94787bf22185ea1c656 100644
+index 59d556a1d4eac0f1fec048bdd6c5bf69dc212c2f..aff187433e7c667e5e86ce34e85285cdf8f4fb78 100644
 --- a/ui/gtk/select_file_dialog_linux_gtk.h
 +++ b/ui/gtk/select_file_dialog_linux_gtk.h
-@@ -108,6 +108,12 @@ class SelectFileDialogLinuxGtk : public ui::SelectFileDialogLinux,
+@@ -147,6 +147,12 @@ class COMPONENT_EXPORT(GTK) SelectFileDialogLinuxGtk
                                gint response_id,
                                bool allow_folder);
  
@@ -162,7 +153,7 @@ index 454854b6571d7b000e1acaf94e529d5fde962c6f..8f7e1a633e9223b5dd3fb94787bf2218
    // Common function for CreateFileOpenDialog and CreateMultiFileOpenDialog.
    GtkWidget* CreateFileOpenHelper(const std::string& title,
                                    const base::FilePath& default_path,
-@@ -122,6 +128,9 @@ class SelectFileDialogLinuxGtk : public ui::SelectFileDialogLinux,
+@@ -161,6 +167,9 @@ class COMPONENT_EXPORT(GTK) SelectFileDialogLinuxGtk
    // Callback for when the user responds to a Open Multiple Files dialog.
    void OnSelectMultiFileDialogResponse(GtkWidget* dialog, int response_id);
  
@@ -173,10 +164,10 @@ index 454854b6571d7b000e1acaf94e529d5fde962c6f..8f7e1a633e9223b5dd3fb94787bf2218
    void OnFileChooserDestroy(GtkWidget* dialog);
  
 diff --git a/ui/shell_dialogs/select_file_dialog.h b/ui/shell_dialogs/select_file_dialog.h
-index b0f4b3df0a4f10b306ba2d25e5fd51440a25bcd4..4ac06587203d2d2adf1390d9256e537e8cf7b21d 100644
+index 20968e38845712590a59ecbd57cd50be67e199bb..b64065a8bf419fb4f4d7512509532b6fe6f6efc1 100644
 --- a/ui/shell_dialogs/select_file_dialog.h
 +++ b/ui/shell_dialogs/select_file_dialog.h
-@@ -224,6 +224,21 @@ class SHELL_DIALOGS_EXPORT SelectFileDialog
+@@ -201,6 +201,20 @@ class SHELL_DIALOGS_EXPORT SelectFileDialog
                    const GURL* caller = nullptr);
    bool HasMultipleFileTypeChoices();
  
@@ -189,7 +180,6 @@ index b0f4b3df0a4f10b306ba2d25e5fd51440a25bcd4..4ac06587203d2d2adf1390d9256e537e
 +  virtual void SetOverwriteConfirmationShown(bool is_shown) = 0;
 +
 +  // Set whether hidden files should be shown.
-+  virtual void SetHiddenShown(bool is_shown) = 0;
 +
 +  // Set whether multiple file/directory selections are allowed
 +  virtual void SetMultipleSelectionsAllowed(bool is_allowed) = 0;
@@ -199,10 +189,10 @@ index b0f4b3df0a4f10b306ba2d25e5fd51440a25bcd4..4ac06587203d2d2adf1390d9256e537e
    friend class base::RefCountedThreadSafe<SelectFileDialog>;
  
 diff --git a/ui/shell_dialogs/select_file_dialog_linux.cc b/ui/shell_dialogs/select_file_dialog_linux.cc
-index 4b540a7fcdf077640e6eab0249f23ccb35a0fcb1..1ca82e8c12d2c9af09ab5facdd9753e83fcc44e4 100644
+index 0b8f9956fa63a7a6ac9854eb3bc0030490652060..5479e0ff4c408c743f94ff3a6c0ee90a8b03a857 100644
 --- a/ui/shell_dialogs/select_file_dialog_linux.cc
 +++ b/ui/shell_dialogs/select_file_dialog_linux.cc
-@@ -37,4 +37,17 @@ bool SelectFileDialogLinux::CallDirectoryExistsOnUIThread(
+@@ -57,4 +57,14 @@ bool SelectFileDialogLinux::CallDirectoryExistsOnUIThread(
    return base::DirectoryExists(path);
  }
  
@@ -212,72 +202,93 @@ index 4b540a7fcdf077640e6eab0249f23ccb35a0fcb1..1ca82e8c12d2c9af09ab5facdd9753e8
 +void SelectFileDialogLinux::SetOverwriteConfirmationShown(bool is_shown) {
 +  show_overwrite_confirmation_ = is_shown;
 +}
-+void SelectFileDialogLinux::SetHiddenShown(bool is_shown) {
-+  show_hidden_ = is_shown;
-+}
 +void SelectFileDialogLinux::SetMultipleSelectionsAllowed(bool is_allowed) {
 +  allow_multiple_selection_ = is_allowed;
 +}
 +
  }  // namespace ui
 diff --git a/ui/shell_dialogs/select_file_dialog_linux.h b/ui/shell_dialogs/select_file_dialog_linux.h
-index 61683d0eddb04c494ca5e650e7d556b44968ec49..5492456a9138b250e97a5479838bb443cafff8bb 100644
+index dc9f1e06395d1ee1c820b7acd6b98576b39e17a3..776915a85c4208718768fac2a4bd1cc691f4e138 100644
 --- a/ui/shell_dialogs/select_file_dialog_linux.h
 +++ b/ui/shell_dialogs/select_file_dialog_linux.h
-@@ -33,6 +33,12 @@ class SHELL_DIALOGS_EXPORT SelectFileDialogLinux : public SelectFileDialog {
+@@ -43,6 +43,11 @@ class SHELL_DIALOGS_EXPORT SelectFileDialogLinux : public SelectFileDialog {
    // BaseShellDialog implementation.
    void ListenerDestroyed() override;
  
 +  // SelectFileDialog:
 +  void SetButtonLabel(const std::string& label) override;
 +  void SetOverwriteConfirmationShown(bool is_shown) override;
-+  void SetHiddenShown(bool is_shown) override;
 +  void SetMultipleSelectionsAllowed(bool is_allowed) override;
 +
   protected:
    explicit SelectFileDialogLinux(Listener* listener,
                                   std::unique_ptr<ui::SelectFilePolicy> policy);
-@@ -77,6 +83,11 @@ class SHELL_DIALOGS_EXPORT SelectFileDialogLinux : public SelectFileDialog {
+@@ -87,6 +92,10 @@ class SHELL_DIALOGS_EXPORT SelectFileDialogLinux : public SelectFileDialog {
      *last_opened_path_ = last_opened_path;
    }
  
 +  const std::string& button_label() { return button_label_; }
 +  bool show_overwrite_confirmation() { return show_overwrite_confirmation_; }
-+  bool show_hidden() { return show_hidden_; }
 +  bool allow_multiple_selection() { return allow_multiple_selection_; }
 +
   private:
    // The file filters.
    FileTypeInfo file_types_;
-@@ -92,6 +103,11 @@ class SHELL_DIALOGS_EXPORT SelectFileDialogLinux : public SelectFileDialog {
+@@ -102,6 +111,10 @@ class SHELL_DIALOGS_EXPORT SelectFileDialogLinux : public SelectFileDialog {
    // file so that we can display future dialogs with the same starting path.
    static base::FilePath* last_saved_path_;
    static base::FilePath* last_opened_path_;
 +
 +  std::string button_label_;
 +  bool show_overwrite_confirmation_ = true;
-+  bool show_hidden_ = false;
 +  bool allow_multiple_selection_ = false;
  };
  
  }  // namespace ui
 diff --git a/ui/shell_dialogs/select_file_dialog_linux_portal.cc b/ui/shell_dialogs/select_file_dialog_linux_portal.cc
-index c66b8da5d3ce640c1a1bdfdaec66bba3b4878d3e..bf57b000175b93908ed44b31726dc1941d9bf5a9 100644
+index 349b6d7d946b91483ef0d55168c544b898f1b6d9..6dfea30ec8561e7e762714953641bd6b5c057178 100644
 --- a/ui/shell_dialogs/select_file_dialog_linux_portal.cc
 +++ b/ui/shell_dialogs/select_file_dialog_linux_portal.cc
-@@ -22,9 +22,11 @@
- #include "components/dbus/xdg/portal.h"
- #include "components/dbus/xdg/portal_constants.h"
- #include "components/dbus/xdg/request.h"
-+#include "components/dbus/xdg/systemd.h"
- #include "dbus/message.h"
- #include "dbus/object_path.h"
- #include "dbus/object_proxy.h"
-+#include "electron/shell/browser/ui/file_dialog.h"
- #include "ui/aura/window_tree_host.h"
- #include "ui/base/l10n/l10n_util.h"
- #include "ui/gfx/native_ui_types.h"
-@@ -349,11 +351,14 @@ dbus_xdg::Dictionary SelectFileDialogLinuxPortal::BuildOptionsDictionary(
+@@ -4,6 +4,7 @@
+ 
+ #include "ui/shell_dialogs/select_file_dialog_linux_portal.h"
+ 
++#include <algorithm>
+ #include <string_view>
+ 
+ #include "base/check.h"
+@@ -44,7 +45,8 @@ namespace {
+ constexpr char kXdgPortalService[] = "org.freedesktop.portal.Desktop";
+ constexpr char kXdgPortalObject[] = "/org/freedesktop/portal/desktop";
+ 
+-constexpr int kXdgPortalRequiredVersion = 3;
++constexpr uint32_t kXdgPortalRequiredVersion = 3;
++uint32_t g_required_portal_version = kXdgPortalRequiredVersion;
+ 
+ constexpr char kFileChooserMethodOpenFile[] = "OpenFile";
+ constexpr char kFileChooserMethodSaveFile[] = "SaveFile";
+@@ -179,6 +181,11 @@ void SelectFileDialogLinuxPortal::RequestPortal(
+                      std::move(caller)));
+ }
+ 
++// static
++void SelectFileDialogLinuxPortal::SetRequiredPortalVersion(uint32_t version) {
++  g_required_portal_version = std::max(version, kXdgPortalRequiredVersion);
++}
++
+ void SelectFileDialogLinuxPortal::OnPortalAvailable(
+     std::u16string title,
+     base::FilePath default_path,
+@@ -194,7 +201,7 @@ void SelectFileDialogLinuxPortal::OnPortalAvailable(
+   // The portal shows its dialog on the session's DISPLAY, which is screen 0
+   // on a multi-screen ("Zaphod") X server, so use the in-process dialog when
+   // Chrome runs on another screen.
+-  if (version < kXdgPortalRequiredVersion ||
++  if (version < g_required_portal_version ||
+       (delegate && delegate->GetX11ScreenNumber() != 0)) {
+     ShowFallbackDialog();
+     return;
+@@ -354,11 +361,14 @@ dbus_xdg::Dictionary SelectFileDialogLinuxPortal::BuildOptionsDictionary(
      const PortalFilterSet& filter_set) {
    dbus_xdg::Dictionary dict;
  
@@ -295,7 +306,7 @@ index c66b8da5d3ce640c1a1bdfdaec66bba3b4878d3e..bf57b000175b93908ed44b31726dc194
        [[fallthrough]];
      case SelectFileDialog::SELECT_FOLDER:
      case SelectFileDialog::Type::SELECT_EXISTING_FOLDER:
-@@ -366,6 +371,11 @@ dbus_xdg::Dictionary SelectFileDialogLinuxPortal::BuildOptionsDictionary(
+@@ -371,6 +381,11 @@ dbus_xdg::Dictionary SelectFileDialogLinuxPortal::BuildOptionsDictionary(
        break;
    }
  
@@ -307,3 +318,19 @@ index c66b8da5d3ce640c1a1bdfdaec66bba3b4878d3e..bf57b000175b93908ed44b31726dc194
    if (!default_path.empty() && base::IsStringUTF8(default_path.value())) {
      if (default_path_exists) {
        // If this is an existing directory, navigate to that directory, with no
+diff --git a/ui/shell_dialogs/select_file_dialog_linux_portal.h b/ui/shell_dialogs/select_file_dialog_linux_portal.h
+index dbc67afffa252e7f8de660cf14f55ee7771870fc..b5a0727cb1edf9a383ffb2b6f9cc6f808492cd54 100644
+--- a/ui/shell_dialogs/select_file_dialog_linux_portal.h
++++ b/ui/shell_dialogs/select_file_dialog_linux_portal.h
+@@ -46,6 +46,11 @@ class SHELL_DIALOGS_EXPORT SelectFileDialogLinuxPortal
+   SelectFileDialogLinuxPortal& operator=(
+       const SelectFileDialogLinuxPortal& other) = delete;
+ 
++  // Lets the embedder raise the minimum org.freedesktop.portal.FileChooser
++  // version below which the toolkit dialog is used instead. Values below the
++  // built-in minimum are ignored.
++  static void SetRequiredPortalVersion(uint32_t version);
++
+  protected:
+   ~SelectFileDialogLinuxPortal() override;
+ 

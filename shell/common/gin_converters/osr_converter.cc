@@ -9,6 +9,7 @@
 #include "v8-function.h"
 
 #include <string>
+#include <tuple>
 
 #include "base/containers/to_vector.h"
 #include "base/task/single_thread_task_runner.h"
@@ -31,6 +32,8 @@ std::string OsrVideoPixelFormatToString(media::VideoPixelFormat format) {
       return "rgba";
     case media::PIXEL_FORMAT_RGBAF16:
       return "rgbaf16";
+    case media::PIXEL_FORMAT_NV12:
+      return "nv12";
     default:
       NOTREACHED();
   }
@@ -49,14 +52,21 @@ std::string OsrWidgetTypeToString(content::WidgetType type) {
 
 struct OffscreenReleaseHolderMonitor {
   explicit OffscreenReleaseHolderMonitor(
-      electron::OffscreenReleaserHolder* holder)
-      : holder_(holder) {
-    CHECK(holder);
+      scoped_refptr<electron::OffscreenReleaserHolder> holder)
+      : holder_(std::move(holder)) {
+    CHECK(holder_);
   }
 
-  void ReleaseTexture() {
-    delete holder_;
-    holder_ = nullptr;
+  void ReleaseTexture() { holder_.reset(); }
+
+  // Called when the texture object is garbage collected without `release()`.
+  // The app may still hold `textureInfo` (and may later import it), so keep
+  // the native handle and frame alive rather than recycling them underneath
+  // it. This intentionally leaks the frame, matching the warning emitted.
+  void LeakUnreleasedTexture() {
+    if (holder_) {
+      std::ignore = holder_.release();
+    }
   }
 
   [[nodiscard]] bool IsTextureReleased() const { return holder_ == nullptr; }
@@ -70,7 +80,7 @@ struct OffscreenReleaseHolderMonitor {
   void ResetPersistent() const { persistent_->Reset(); }
 
  private:
-  raw_ptr<electron::OffscreenReleaserHolder> holder_;
+  scoped_refptr<electron::OffscreenReleaserHolder> holder_;
   std::unique_ptr<v8::Persistent<v8::Value>> persistent_;
 };
 
@@ -87,10 +97,12 @@ v8::Local<v8::Value> Converter<electron::OffscreenSharedTextureValue>::ToV8(
   // GC collects the object.
   auto* monitor = new OffscreenReleaseHolderMonitor(val.releaser_holder);
 
-  auto releaserHolder = v8::External::New(isolate, monitor);
+  auto releaserHolder =
+      v8::External::New(isolate, monitor, v8::kExternalPointerTypeTagDefault);
   auto releaserFunc = [](const v8::FunctionCallbackInfo<v8::Value>& info) {
     auto* mon = static_cast<OffscreenReleaseHolderMonitor*>(
-        info.Data().As<v8::External>()->Value());
+        info.DataV2().As<v8::External>()->Value(
+            v8::kExternalPointerTypeTagDefault));
     // Release the shared texture, so that future frames can be generated.
     mon->ReleaseTexture();
     // Release the monitor happens at GC, don't release here.
@@ -151,14 +163,18 @@ v8::Local<v8::Value> Converter<electron::OffscreenSharedTextureValue>::ToV8(
   root.Set("textureInfo", ConvertToV8(isolate, dict));
   auto root_local = ConvertToV8(isolate, root);
 
-  // Create a persistent reference of the object, so that we can check the
-  // monitor again when GC collects this object.
-  auto* tex_persistent = monitor->CreatePersistent(isolate, root_local);
+  // Create a weak persistent that tracks the release function rather than the
+  // texture object. The release function holds a raw pointer to |monitor| via
+  // its v8::External data, so |monitor| must outlive it. Since the texture
+  // keeps |release| alive via its property, this also covers the case where
+  // the texture itself is leaked without calling release().
+  auto* tex_persistent = monitor->CreatePersistent(isolate, releaser);
   tex_persistent->SetWeak(
       monitor,
       [](const v8::WeakCallbackInfo<OffscreenReleaseHolderMonitor>& data) {
         auto* monitor = data.GetParameter();
         if (!monitor->IsTextureReleased()) {
+          monitor->LeakUnreleasedTexture();
           // Emit a warning when user didn't properly manually release the
           // texture, output it in second pass callback.
           data.SetSecondPassCallback([](const v8::WeakCallbackInfo<

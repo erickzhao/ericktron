@@ -36,6 +36,13 @@ The `ipcMain` module has the following methods to listen for events:
 
 ### `ipcMain.on(channel, listener)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3384
+```
+-->
+
 * `channel` string
 * `listener` Function
   * `event` [IpcMainEvent][ipc-main-event]
@@ -45,6 +52,13 @@ Listens to `channel`, when a new message arrives `listener` would be called with
 `listener(event, args...)`.
 
 ### `ipcMain.off(channel, listener)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/44651
+```
+-->
 
 * `channel` string
 * `listener` Function
@@ -56,6 +70,13 @@ Removes the specified `listener` from the listener array for the specified
 
 ### `ipcMain.once(channel, listener)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3384
+```
+-->
+
 * `channel` string
 * `listener` Function
   * `event` [IpcMainEvent][ipc-main-event]
@@ -66,6 +87,13 @@ only the next time a message is sent to `channel`, after which it is removed.
 
 ### `ipcMain.addListener(channel, listener)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3384
+```
+-->
+
 * `channel` string
 * `listener` Function
   * `event` [IpcMainEvent][ipc-main-event]
@@ -75,6 +103,13 @@ Alias for [`ipcMain.on`](#ipcmainonchannel-listener).
 
 ### `ipcMain.removeListener(channel, listener)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3384
+```
+-->
+
 * `channel` string
 * `listener` Function
   * `...args` any[]
@@ -83,11 +118,25 @@ Alias for [`ipcMain.off`](#ipcmainoffchannel-listener).
 
 ### `ipcMain.removeAllListeners([channel])`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3384
+```
+-->
+
 * `channel` string (optional)
 
 Removes all listeners from the specified `channel`. Removes all listeners from all channels if no channel is specified.
 
 ### `ipcMain.handle(channel, listener)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/18449
+```
+-->
 
 * `channel` string
 * `listener` Function\<Promise\<any\> | any\>
@@ -126,6 +175,13 @@ provided to the renderer process. Please refer to
 
 ### `ipcMain.handleOnce(channel, listener)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/18449
+```
+-->
+
 * `channel` string
 * `listener` Function\<Promise\<any\> | any\>
   * `event` [IpcMainInvokeEvent][ipc-main-invoke-event]
@@ -135,6 +191,13 @@ Handles a single `invoke`able IPC message, then removes the listener. See
 `ipcMain.handle(channel, listener)`.
 
 ### `ipcMain.removeHandler(channel)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/18449
+```
+-->
 
 * `channel` string
 

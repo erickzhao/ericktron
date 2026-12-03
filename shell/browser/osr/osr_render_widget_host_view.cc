@@ -9,7 +9,6 @@
 #include <optional>
 #include <utility>
 
-#include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
@@ -27,17 +26,17 @@
 #include "content/browser/renderer_host/render_widget_host_owner_delegate.h"  // nogncheck
 #include "content/common/input/synthetic_gesture.h"  // nogncheck
 #include "content/common/input/synthetic_gesture_target.h"
-#include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/context_factory.h"
 #include "content/public/browser/gpu_data_manager.h"
 #include "content/public/browser/render_process_host.h"
-#include "gpu/command_buffer/client/gl_helper.h"
 #include "shell/browser/osr/osr_host_display_client.h"
+#include "shell/browser/osr/osr_video_consumer.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "ui/compositor/compositor.h"
 #include "ui/compositor/layer.h"
+#include "ui/compositor/layer_surface.h"
 #include "ui/compositor/layer_type.h"
 #include "ui/display/screen.h"
 #include "ui/events/base_event_utils.h"
@@ -52,8 +51,6 @@
 namespace electron {
 
 namespace {
-
-const float kDefaultScaleFactor = 1.0;
 
 ui::MouseEvent UiMouseEventFromWebMouseEvent(blink::WebMouseEvent event) {
   int button_flags = 0;
@@ -111,7 +108,7 @@ class ElectronDelegatedFrameHostClient
       const ElectronDelegatedFrameHostClient&) = delete;
 
   // content::DelegatedFrameHostClient
-  [[nodiscard]] ui::Layer* DelegatedFrameHostGetLayer() const override {
+  [[nodiscard]] ui::LayerSurface* GetDelegatedFrameHostLayer() const override {
     return view_->root_layer();
   }
 
@@ -120,7 +117,8 @@ class ElectronDelegatedFrameHostClient
   }
 
   [[nodiscard]] SkColor DelegatedFrameHostGetGutterColor() const override {
-    if (view_->render_widget_host()->delegate() &&
+    if (view_->render_widget_host() &&
+        view_->render_widget_host()->delegate() &&
         view_->render_widget_host()->delegate()->IsFullscreen()) {
       return SK_ColorWHITE;
     }
@@ -129,7 +127,10 @@ class ElectronDelegatedFrameHostClient
 
   void OnFrameTokenChanged(uint32_t frame_token,
                            base::TimeTicks activation_time) override {
-    view_->render_widget_host()->DidProcessFrame(frame_token, activation_time);
+    if (view_->render_widget_host()) {
+      view_->render_widget_host()->DidProcessFrame(frame_token,
+                                                   activation_time);
+    }
   }
 
   [[nodiscard]] float GetDeviceScaleFactor() const override {
@@ -138,8 +139,10 @@ class ElectronDelegatedFrameHostClient
 
   viz::FrameEvictorClient::EvictIds CollectSurfaceIdsForEviction() override {
     viz::FrameEvictorClient::EvictIds ids;
-    ids.embedded_ids =
-        view_->render_widget_host()->CollectSurfaceIdsForEviction();
+    if (view_->render_widget_host()) {
+      ids.embedded_ids =
+          view_->render_widget_host()->CollectSurfaceIdsForEviction();
+    }
     return ids;
   }
 
@@ -155,6 +158,7 @@ OffScreenRenderWidgetHostView::OffScreenRenderWidgetHostView(
     bool transparent,
     bool offscreen_use_shared_texture,
     const std::string& offscreen_shared_texture_pixel_format,
+    float offscreen_device_scale_factor,
     bool painting,
     int frame_rate,
     const OnPaintCallback& callback,
@@ -168,6 +172,7 @@ OffScreenRenderWidgetHostView::OffScreenRenderWidgetHostView(
       offscreen_use_shared_texture_(offscreen_use_shared_texture),
       offscreen_shared_texture_pixel_format_(
           offscreen_shared_texture_pixel_format),
+      offscreen_device_scale_factor_(offscreen_device_scale_factor),
       callback_(callback),
       frame_rate_(frame_rate),
       size_(initial_size),
@@ -184,11 +189,9 @@ OffScreenRenderWidgetHostView::OffScreenRenderWidgetHostView(
   DCHECK(render_widget_host_);
   DCHECK(!render_widget_host_->GetView());
 
-  // Initialize a screen_infos_ struct as needed, to cache the scale factor.
-  if (screen_infos_.screen_infos.empty()) {
-    UpdateScreenInfo();
+  if (cc::MathUtil::IsWithinEpsilon(offscreen_device_scale_factor_, 0.0f)) {
+    offscreen_device_scale_factor_ = 1.0f;
   }
-  screen_infos_.mutable_current().device_scale_factor = kDefaultScaleFactor;
 
   delegated_frame_host_allocator_.GenerateId();
   delegated_frame_host_surface_id_ =
@@ -196,9 +199,10 @@ OffScreenRenderWidgetHostView::OffScreenRenderWidgetHostView(
   compositor_allocator_.GenerateId();
   compositor_surface_id_ = compositor_allocator_.GetCurrentLocalSurfaceId();
 
-  root_layer_ = std::make_unique<ui::Layer>(ui::LAYER_SOLID_COLOR);
+  root_layer_ = std::make_unique<ui::LayerSurface>();
 
-  root_layer()->SetColor(background_color_);
+  root_layer()->SetFallbackBackgroundColor(
+      SkColor4f::FromColor(background_color_));
 
   ui::ContextFactory* context_factory = content::GetContextFactory();
   compositor_ = std::make_unique<ui::Compositor>(
@@ -209,15 +213,6 @@ OffScreenRenderWidgetHostView::OffScreenRenderWidgetHostView(
   compositor_->SetAcceleratedWidget(gfx::kNullAcceleratedWidget);
   compositor_->SetDelegate(this);
   compositor_->SetRootLayer(root_layer_.get());
-
-  // For offscreen rendering with format rgbaf16, we need to set correct display
-  // color spaces to the compositor, otherwise it won't support hdr.
-  if (offscreen_use_shared_texture_ &&
-      offscreen_shared_texture_pixel_format_ == "rgbaf16") {
-    gfx::DisplayColorSpaces hdr_display_color_spaces(
-        gfx::ColorSpace::CreateSRGBLinear(), viz::SinglePlaneFormat::kRGBA_F16);
-    compositor_->SetDisplayColorSpaces(hdr_display_color_spaces);
-  }
 
   ResizeRootLayer(false);
 
@@ -251,7 +246,6 @@ OffScreenRenderWidgetHostView::~OffScreenRenderWidgetHostView() {
   DCHECK(!parent_host_view_);
   DCHECK(!popup_host_view_);
   DCHECK(!child_host_view_);
-  DCHECK(guest_host_views_.empty());
 }
 
 void OffScreenRenderWidgetHostView::ReleaseCompositor() {
@@ -364,11 +358,6 @@ bool OffScreenRenderWidgetHostView::IsShowing() {
   return is_showing_;
 }
 
-void OffScreenRenderWidgetHostView::EnsureSurfaceSynchronizedForWebTest() {
-  ++latest_capture_sequence_number_;
-  SynchronizeVisualProperties();
-}
-
 gfx::Rect OffScreenRenderWidgetHostView::GetViewBounds() {
   if (IsPopupWidget())
     return popup_position_;
@@ -452,7 +441,7 @@ void OffScreenRenderWidgetHostView::InitAsPopup(
 
   ResizeRootLayer(true);
   SetPainting(parent_host_view_->is_painting());
-  Show();
+  ShowWithVisibility(content::PageVisibilityState::kVisible);
 }
 
 input::CursorManager* OffScreenRenderWidgetHostView::GetCursorManager() {
@@ -460,10 +449,22 @@ input::CursorManager* OffScreenRenderWidgetHostView::GetCursorManager() {
 }
 
 void OffScreenRenderWidgetHostView::RenderProcessGone() {
-  Destroy();
+  DestroyOrDefer();
 }
 
-void OffScreenRenderWidgetHostView::Destroy() {
+void OffScreenRenderWidgetHostView::CleanUpHostObservers() {
+  if (!render_widget_host_) {
+    return;
+  }
+  render_widget_host_->render_frame_metadata_provider()->RemoveObserver(this);
+  // Ask the RWH to drop reference to us.
+  render_widget_host_->ViewDestroyed();
+  // The host may be deleted before a deferred DestroyImpl() runs, so drop our
+  // reference to it here, mirroring RenderWidgetHostViewBase::host_.
+  render_widget_host_ = nullptr;
+}
+
+void OffScreenRenderWidgetHostView::DestroyImpl() {
   if (!is_destroyed_) {
     is_destroyed_ = true;
 
@@ -474,14 +475,6 @@ void OffScreenRenderWidgetHostView::Destroy() {
         popup_host_view_->CancelWidget();
       if (child_host_view_)
         child_host_view_->CancelWidget();
-      if (!guest_host_views_.empty()) {
-        // Guest RWHVs will be destroyed when the associated RWHVGuest is
-        // destroyed. This parent RWHV may be destroyed first, so disassociate
-        // the guest RWHVs here without destroying them.
-        for (auto* guest_host_view : guest_host_views_)
-          guest_host_view->parent_host_view_ = nullptr;
-        guest_host_views_.clear();
-      }
       for (auto* proxy_view : proxy_views_)
         proxy_view->RemoveObserver();
       Hide();
@@ -491,32 +484,18 @@ void OffScreenRenderWidgetHostView::Destroy() {
   delete this;
 }
 
-uint32_t OffScreenRenderWidgetHostView::GetCaptureSequenceNumber() const {
-  return latest_capture_sequence_number_;
-}
-
-void OffScreenRenderWidgetHostView::CopyFromSurface(
+void OffScreenRenderWidgetHostView::CopyFromSurfaceImpl(
     const gfx::Rect& src_rect,
     const gfx::Size& output_size,
+    bool is_copy_request_secure,
+    base::TimeDelta timeout,
     base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback) {
-  delegated_frame_host()->CopyFromCompositingSurface(src_rect, output_size,
-                                                     std::move(callback));
+  delegated_frame_host()->CopyFromCompositingSurface(
+      src_rect, output_size, is_copy_request_secure, base::TimeDelta(),
+      std::move(callback));
 }
 
-display::ScreenInfo OffScreenRenderWidgetHostView::GetScreenInfo() const {
-  display::ScreenInfo screen_info;
-  screen_info.depth = 24;
-  screen_info.depth_per_component = 8;
-  screen_info.orientation_angle = 0;
-  screen_info.device_scale_factor = GetDeviceScaleFactor();
-  screen_info.orientation_type =
-      display::mojom::ScreenOrientation::kLandscapePrimary;
-  screen_info.rect = gfx::Rect(size_);
-  screen_info.available_rect = gfx::Rect(size_);
-  return screen_info;
-}
-
-gfx::Rect OffScreenRenderWidgetHostView::GetBoundsInRootWindow() {
+gfx::Rect OffScreenRenderWidgetHostView::GetBoundsInScreen() {
   return gfx::Rect(size_);
 }
 
@@ -528,6 +507,10 @@ OffScreenRenderWidgetHostView::GetDisplayFeature() {
 viz::SurfaceId OffScreenRenderWidgetHostView::GetCurrentSurfaceId() const {
   return delegated_frame_host() ? delegated_frame_host()->GetCurrentSurfaceId()
                                 : viz::SurfaceId();
+}
+
+bool OffScreenRenderWidgetHostView::HasSavedCompositorFrame() const {
+  return delegated_frame_host() && delegated_frame_host()->HasSavedFrame();
 }
 
 std::unique_ptr<content::SyntheticGestureTarget>
@@ -543,27 +526,6 @@ gfx::Size OffScreenRenderWidgetHostView::GetCompositorViewportPixelSize() {
 
 ui::Compositor* OffScreenRenderWidgetHostView::GetCompositor() {
   return compositor_.get();
-}
-
-content::RenderWidgetHostViewBase*
-OffScreenRenderWidgetHostView::CreateViewForWidget(
-    content::RenderWidgetHost* render_widget_host,
-    content::RenderWidgetHost* embedder_render_widget_host,
-    content::WebContentsView* web_contents_view) {
-  if (auto* rwhv = render_widget_host->GetView())
-    return static_cast<content::RenderWidgetHostViewBase*>(rwhv);
-
-  OffScreenRenderWidgetHostView* embedder_host_view = nullptr;
-  if (embedder_render_widget_host) {
-    embedder_host_view = static_cast<OffScreenRenderWidgetHostView*>(
-        embedder_render_widget_host->GetView());
-  }
-
-  return new OffScreenRenderWidgetHostView(
-      transparent_, offscreen_use_shared_texture_,
-      offscreen_shared_texture_pixel_format_, true,
-      embedder_host_view->frame_rate(), callback_, render_widget_host,
-      embedder_host_view, size());
 }
 
 const viz::FrameSinkId& OffScreenRenderWidgetHostView::GetFrameSinkId() const {
@@ -598,38 +560,22 @@ void OffScreenRenderWidgetHostView::CancelWidget() {
       parent_host_view_->set_popup_host_view(nullptr);
     } else if (parent_host_view_->child_host_view_ == this) {
       parent_host_view_->set_child_host_view(nullptr);
-      parent_host_view_->Show();
-    } else {
-      parent_host_view_->RemoveGuestHostView(this);
+      parent_host_view_->ShowWithVisibility(
+          content::PageVisibilityState::kVisible);
     }
     parent_host_view_ = nullptr;
   }
 
   if (render_widget_host_ && !is_destroyed_) {
     is_destroyed_ = true;
-    // Results in a call to Destroy().
+    // Results in a call to DestroyOrDefer().
     render_widget_host_->ShutdownAndDestroyWidget(true);
   }
-}
-
-void OffScreenRenderWidgetHostView::AddGuestHostView(
-    OffScreenRenderWidgetHostView* guest_host) {
-  guest_host_views_.insert(guest_host);
-}
-
-void OffScreenRenderWidgetHostView::RemoveGuestHostView(
-    OffScreenRenderWidgetHostView* guest_host) {
-  guest_host_views_.erase(guest_host);
 }
 
 void OffScreenRenderWidgetHostView::AddViewProxy(OffscreenViewProxy* proxy) {
   proxy->SetObserver(this);
   proxy_views_.insert(proxy);
-}
-
-void OffScreenRenderWidgetHostView::RemoveViewProxy(OffscreenViewProxy* proxy) {
-  proxy->RemoveObserver();
-  proxy_views_.erase(proxy);
 }
 
 void OffScreenRenderWidgetHostView::ProxyViewDestroyed(
@@ -874,28 +820,6 @@ void OffScreenRenderWidgetHostView::SendMouseWheelEvent(
             base::BindOnce(&OffScreenRenderWidgetHostView::CancelWidget,
                            popup_host_view_->weak_ptr_factory_.GetWeakPtr()));
       }
-    } else if (!guest_host_views_.empty()) {
-      for (auto* guest_host_view : guest_host_views_) {
-        if (!guest_host_view->render_widget_host_ ||
-            !guest_host_view->render_widget_host_->GetView()) {
-          continue;
-        }
-        const gfx::Rect& guest_bounds =
-            guest_host_view->render_widget_host_->GetView()->GetViewBounds();
-        if (guest_bounds.Contains(mouse_wheel_event.PositionInWidget().x(),
-                                  mouse_wheel_event.PositionInWidget().y())) {
-          blink::WebMouseWheelEvent guest_mouse_wheel_event(mouse_wheel_event);
-          guest_mouse_wheel_event.SetPositionInWidget(
-              mouse_wheel_event.PositionInWidget().x() - guest_bounds.x(),
-              mouse_wheel_event.PositionInWidget().y() - guest_bounds.y());
-          guest_mouse_wheel_event.SetPositionInScreen(
-              guest_mouse_wheel_event.PositionInWidget().x(),
-              guest_mouse_wheel_event.PositionInWidget().y());
-
-          guest_host_view->SendMouseWheelEvent(guest_mouse_wheel_event);
-          return;
-        }
-      }
     }
   }
   if (!render_widget_host_)
@@ -909,9 +833,6 @@ void OffScreenRenderWidgetHostView::SetPainting(bool painting) {
   if (popup_host_view_) {
     popup_host_view_->SetPainting(painting);
   }
-
-  for (auto* guest_host_view : guest_host_views_)
-    guest_host_view->SetPainting(painting);
 
   if (video_consumer_) {
     video_consumer_->SetActive(is_painting());
@@ -940,9 +861,6 @@ void OffScreenRenderWidgetHostView::SetFrameRate(int frame_rate) {
   if (video_consumer_) {
     video_consumer_->SetFrameRate(this->frame_rate());
   }
-
-  for (auto* guest_host_view : guest_host_views_)
-    guest_host_view->SetFrameRate(frame_rate);
 }
 
 const viz::LocalSurfaceId& OffScreenRenderWidgetHostView::GetLocalSurfaceId()
@@ -970,35 +888,55 @@ void OffScreenRenderWidgetHostView::InvalidateBounds(const gfx::Rect& bounds) {
   CompositeFrame(bounds);
 }
 
+display::ScreenInfos
+OffScreenRenderWidgetHostView::GetNewScreenInfosForUpdate() {
+  display::ScreenInfo screen_info;
+  screen_info.depth = 24;
+  screen_info.depth_per_component = 8;
+  screen_info.orientation_angle = 0;
+  screen_info.orientation_type =
+      display::mojom::ScreenOrientation::kLandscapePrimary;
+  screen_info.rect = gfx::Rect(size_);
+  screen_info.available_rect = gfx::Rect(size_);
+  screen_info.device_scale_factor = offscreen_device_scale_factor_;
+
+  // When pixel format is 'rgbaf16', we need to set screen info to support HDR.
+  if (offscreen_use_shared_texture_ &&
+      offscreen_shared_texture_pixel_format_ == "rgbaf16") {
+    gfx::DisplayColorSpaces hdr_display_color_spaces{
+        gfx::ColorSpace::CreateSRGBLinear(), viz::SinglePlaneFormat::kRGBA_F16};
+    // The max luminance value doesn't matter so we set to a large value.
+    hdr_display_color_spaces.SetHDRMaxLuminanceRelative(100.0f);
+    screen_info.display_color_spaces = hdr_display_color_spaces;
+  }
+
+  display::ScreenInfos screen_infos{screen_info};
+  return screen_infos;
+}
+
 void OffScreenRenderWidgetHostView::ResizeRootLayer(bool force) {
   SetupFrameRate(false);
 
-  display::Display display =
-      display::Screen::Get()->GetDisplayNearestView(GetNativeView());
-  const float scaleFactor = display.device_scale_factor();
-  float sf = GetDeviceScaleFactor();
-  const bool sf_did_change = scaleFactor != sf;
+  auto old_screen_info = screen_infos_.current();
+  UpdateScreenInfo();
 
-  // Initialize a screen_infos_ struct as needed, to cache the scale factor.
-  if (screen_infos_.screen_infos.empty()) {
-    UpdateScreenInfo();
-  }
-  screen_infos_.mutable_current().device_scale_factor = scaleFactor;
-
+  auto new_screen_info = screen_infos_.current();
   gfx::Size size = GetViewBounds().size();
 
-  if (!force && !sf_did_change && size == root_layer()->bounds().size())
+  if (!force && size == root_layer()->bounds().size() &&
+      old_screen_info == new_screen_info)
     return;
 
   root_layer()->SetBounds(gfx::Rect(size));
 
-  const gfx::Size& size_in_pixels =
-      gfx::ToFlooredSize(gfx::ConvertSizeToPixels(size, sf));
+  auto sf = GetDeviceScaleFactor();
+  const gfx::Size& size_in_pixels = SizeInPixels();
 
   if (compositor_) {
     compositor_allocator_.GenerateId();
     compositor_surface_id_ = compositor_allocator_.GetCurrentLocalSurfaceId();
     compositor_->SetScaleAndSize(sf, size_in_pixels, compositor_surface_id_);
+    compositor_->SetDisplayColorSpaces(new_screen_info.display_color_spaces);
   }
 
   delegated_frame_host_allocator_.GenerateId();
@@ -1030,17 +968,18 @@ void OffScreenRenderWidgetHostView::UpdateBackgroundColorFromRenderer(
     return;
   background_color_ = color;
 
-  root_layer()->SetColor(color);
+  root_layer()->SetFallbackBackgroundColor(SkColor4f::FromColor(color));
 }
 
 void OffScreenRenderWidgetHostView::NotifyHostAndDelegateOnWasShown(
-    blink::mojom::RecordContentToVisibleTimeRequestPtr) {
+    std::optional<blink::RecordContentToVisibleTimeRequest>
+        visible_time_request) {
   NOTREACHED();
 }
 
 void OffScreenRenderWidgetHostView::
     RequestSuccessfulPresentationTimeFromHostOrDelegate(
-        blink::mojom::RecordContentToVisibleTimeRequestPtr) {
+        blink::RecordContentToVisibleTimeRequest visible_time_request) {
   NOTREACHED();
 }
 

@@ -1,5 +1,12 @@
 ## Class: Cookies
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1981
+```
+-->
+
 > Query and modify a session's cookies.
 
 Process: [Main](../glossary.md#main-process)<br />
@@ -14,30 +21,36 @@ For example:
 const { session } = require('electron')
 
 // Query all cookies.
-session.defaultSession.cookies.get({})
+session.defaultSession.cookies
+  .get({})
   .then((cookies) => {
     console.log(cookies)
-  }).catch((error) => {
+  })
+  .catch((error) => {
     console.log(error)
   })
 
 // Query all cookies associated with a specific url.
-session.defaultSession.cookies.get({ url: 'https://www.github.com' })
+session.defaultSession.cookies
+  .get({ url: 'https://www.github.com' })
   .then((cookies) => {
     console.log(cookies)
-  }).catch((error) => {
+  })
+  .catch((error) => {
     console.log(error)
   })
 
 // Set a cookie with the given cookie data;
 // may overwrite equivalent cookies if they exist.
 const cookie = { url: 'https://www.github.com', name: 'dummy_name', value: 'dummy' }
-session.defaultSession.cookies.set(cookie)
-  .then(() => {
+session.defaultSession.cookies.set(cookie).then(
+  () => {
     // success
-  }, (error) => {
+  },
+  (error) => {
     console.error(error)
-  })
+  }
+)
 ```
 
 ### Instance Events
@@ -46,12 +59,24 @@ The following events are available on instances of `Cookies`:
 
 #### Event: 'changed'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/7398
+```
+-->
+
 Returns:
 
 * `event` Event
 * `cookie` [Cookie](structures/cookie.md) - The cookie that was changed.
 * `cause` string - The cause of the change with one of the following values:
-  * `explicit` - The cookie was changed directly by a consumer's action.
+  * `inserted` -  The cookie was inserted.
+  * `inserted-no-change-overwrite` - The newly inserted cookie overwrote a cookie but
+    did not result in any change. For example, inserting an identical cookie will produce this cause.
+  * `inserted-no-value-change-overwrite` - The newly inserted cookie overwrote a cookie but
+    did not result in any value change, but it's web observable (e.g. updates the expiry).
+  * `explicit` - The cookie was deleted directly by a consumer's action.
   * `overwrite` - The cookie was automatically removed due to an insert
     operation that overwrote it.
   * `expired` - The cookie was automatically removed as it expired.
@@ -68,6 +93,13 @@ expired.
 The following methods are available on instances of `Cookies`:
 
 #### `cookies.get(filter)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1981
+```
+-->
 
 * `filter` Object
   * `url` string (optional) - Retrieves cookies which are associated with
@@ -87,6 +119,13 @@ the response.
 
 #### `cookies.set(details)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1981
+```
+-->
+
 * `details` Object
   * `url` string - The URL to associate the cookie with. The promise will be rejected if the URL is invalid.
   * `name` string (optional) - The name of the cookie. Empty by default if omitted.
@@ -102,25 +141,39 @@ the response.
     cookie and will not be retained between sessions.
   * `sameSite` string (optional) - The [Same Site](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#SameSite_cookies) policy to apply to this cookie.  Can be `unspecified`, `no_restriction`, `lax` or `strict`.  Default is `lax`.
 
-Returns `Promise<void>` - A promise which resolves when the cookie has been set
+Returns `Promise<void>` - A promise which resolves when the cookie has been set.
 
 Sets a cookie with `details`.
 
 #### `cookies.remove(url, name)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1981
+```
+-->
+
 * `url` string - The URL associated with the cookie.
 * `name` string - The name of cookie to remove.
 
-Returns `Promise<void>` - A promise which resolves when the cookie has been removed
+Returns `Promise<void>` - A promise which resolves when the cookie has been removed.
 
-Removes the cookies matching `url` and `name`
+Removes the cookies matching `url` and `name`.
 
 #### `cookies.flushStore()`
 
-Returns `Promise<void>` - A promise which resolves when the cookie store has been flushed
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9194
+```
+-->
 
-Writes any unwritten cookies data to disk
+Returns `Promise<void>` - A promise which resolves when the cookie store has been flushed.
 
-Cookies written by any method will not be written to disk immediately, but will be written every 30 seconds or 512 operations
+Writes any unwritten cookies data to disk.
+
+Cookies written by any method will not be written to disk immediately, but will be written every 30 seconds or 512 operations, and when the app quits.
 
 Calling this method can cause the cookie to be written to disk immediately.

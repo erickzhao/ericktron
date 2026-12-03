@@ -56,11 +56,27 @@ app.whenReady().then(() => {
 })
 ```
 
+## Protocol names
+
+[RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-3.1) defines what a valid
+protocol name is:
+
+> Scheme names consist of a sequence of characters beginning with a letter and followed
+> by any combination of letters, digits, plus ("+"), period ("."), or hyphen ("-").
+> Although schemes are case-insensitive, the canonical form is lowercase […].
+
 ## Methods
 
 The `protocol` module has the following methods:
 
 ### `protocol.registerSchemesAsPrivileged(customSchemes)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/16416
+```
+-->
 
 * `customSchemes` [CustomScheme[]](structures/custom-scheme.md)
 
@@ -79,9 +95,7 @@ Policy:
 ```js
 const { protocol } = require('electron')
 
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'foo', privileges: { bypassCSP: true } }
-])
+protocol.registerSchemesAsPrivileged([{ scheme: 'foo', privileges: { bypassCSP: true } }])
 ```
 
 A standard scheme adheres to what RFC 3986 calls [generic URI syntax](https://tools.ietf.org/html/rfc3986#section-3).
@@ -117,6 +131,13 @@ expect streaming responses.
 
 ### `protocol.handle(scheme, handler)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/36674
+```
+-->
+
 * `scheme` string - scheme to handle, for example `https` or `my-app`. This is
   the bit before the `:` in a URL.
 * `handler` Function\<[GlobalResponse](https://nodejs.org/api/globals.html#response) | Promise\<GlobalResponse\>\>
@@ -124,6 +145,12 @@ expect streaming responses.
 
 Register a protocol handler for `scheme`. Requests made to URLs with this
 scheme will delegate to this handler to determine what response should be sent.
+
+In addition to the standard `Request` fields, `request.initiatorOrigin` is set to the
+origin that issued the request (for example `https://example.com`, or `null`
+for an opaque origin) when web content made it; it is absent for requests the
+browser started itself. Unlike `request.referrer` it is not controlled by the
+requesting page, so prefer it when deciding whether to serve a request.
 
 Either a `Response` or a `Promise<Response>` can be returned.
 
@@ -183,15 +210,102 @@ See the MDN docs for [`Request`](https://developer.mozilla.org/en-US/docs/Web/AP
 
 ### `protocol.unhandle(scheme)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/36674
+```
+-->
+
 * `scheme` string - scheme for which to remove the handler.
 
-Removes a protocol handler registered with `protocol.handle`.
+Removes a protocol handler registered with `protocol.handle` or a source
+registered with `protocol.registerSource`.
 
-### `protocol.isProtocolHandled(scheme)`
+### `protocol.registerSource(scheme, source)` _Experimental_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/53220
+```
+-->
+
+* `scheme` string - a custom scheme registered with `protocol.registerSchemesAsPrivileged`.
+* `source` [ProtocolSource](structures/protocol-source.md)
+
+Serves `scheme` from directories on disk without a JavaScript handler. Each
+request is matched against `routes` (a route with a `host` wins over one
+without, then the longest `path` prefix wins), the rest of the URL's path is
+resolved inside that route's `root`, and the file is streamed to the requester
+the way `file:` URLs are, including from `asar` archives, with `Content-Type`
+taken from the file extension. A path that resolves outside `root`, a missing
+file, a request that matches no route, or a method other than `GET`/`HEAD`
+fails with `net::ERR_FILE_NOT_FOUND`. A URL whose path ends in `/` serves the
+route's `index` file.
+
+Use this instead of `protocol.handle` when a scheme only serves an app's own
+bundled files: no request touches the main thread, so pages and their
+subresources load at the same speed whether or not the main process is busy.
+
+```js
+const { app, protocol } = require('electron')
+const path = require('node:path')
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }
+])
+
+app.whenReady().then(() => {
+  protocol.registerSource('app', {
+    routes: [
+      {
+        match: { host: 'bundle', path: '/assets/' },
+        source: { type: 'directory', root: path.join(process.resourcesPath, 'assets') }
+      },
+      {
+        match: { host: 'bundle' },
+        source: {
+          type: 'directory',
+          root: path.join(app.getAppPath(), 'dist'),
+          headers: { 'Cross-Origin-Opener-Policy': 'same-origin' }
+        }
+      }
+    ]
+  })
+})
+```
+
+A scheme has either a handler or a source; `protocol.unhandle` removes either,
+and `protocol.isProtocolHandled` reports both. `webRequest` listeners apply to
+these requests as to any other.
+
+### `protocol.getSource(scheme)` _Experimental_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/53220
+```
+-->
 
 * `scheme` string
 
-Returns `boolean` - Whether `scheme` is already handled.
+Returns [`ProtocolSource | null`](structures/protocol-source.md) - The source
+registered for `scheme` with `protocol.registerSource`, or `null`.
+
+### `protocol.isProtocolHandled(scheme)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/2474
+```
+-->
+
+* `scheme` string
+
+Returns `boolean` - Whether `scheme` already has a handler or a source.
 
 ### `protocol.registerFileProtocol(scheme, handler)` _Deprecated_
 
@@ -337,7 +451,7 @@ const { protocol } = require('electron')
 
 const { PassThrough } = require('node:stream')
 
-function createStream (text) {
+function createStream(text) {
   const rv = new PassThrough() // PassThrough is also a Readable stream
   rv.push(text)
   rv.push(null)

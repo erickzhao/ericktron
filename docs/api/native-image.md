@@ -130,11 +130,25 @@ an instance of the [`NativeImage`](#class-nativeimage) class:
 
 ### `nativeImage.createEmpty()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1128
+```
+-->
+
 Returns `NativeImage`
 
 Creates an empty `NativeImage` instance.
 
 ### `nativeImage.createThumbnailFromPath(path, size)` _macOS_ _Windows_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/24802
+```
+-->
 
 * `path` string - path to a file that we intend to construct a thumbnail out of.
 * `size` [Size](structures/size.md) - the desired width and height (positive numbers) of the thumbnail.
@@ -145,6 +159,13 @@ Returns `Promise<NativeImage>` - fulfilled with the file's thumbnail preview ima
 > Windows implementation will ignore `size.height` and scale the height according to `size.width`.
 
 ### `nativeImage.createFromPath(path)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1128
+```
+-->
 
 * `path` string - path to a file that we intend to construct an image out of.
 
@@ -163,6 +184,13 @@ console.log(image)
 
 ### `nativeImage.createFromBitmap(buffer, options)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/17337
+```
+-->
+
 * `buffer` [Buffer][buffer]
 * `options` Object
   * `width` Integer
@@ -176,6 +204,13 @@ pixel data returned by `toBitmap()`. The specific format is platform-dependent.
 
 ### `nativeImage.createFromBuffer(buffer[, options])`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1128
+```
+-->
+
 * `buffer` [Buffer][buffer]
 * `options` Object (optional)
   * `width` Integer (optional) - Required for bitmap buffers.
@@ -188,16 +223,35 @@ Creates a new `NativeImage` instance from `buffer`. Tries to decode as PNG or JP
 
 ### `nativeImage.createFromDataURL(dataURL)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3424
+```
+-->
+
 * `dataURL` string
 
 Returns `NativeImage`
 
 Creates a new `NativeImage` instance from `dataUrl`, a base 64 encoded [Data URL][data-url] string.
 
-### `nativeImage.createFromNamedImage(imageName[, hslShift])` _macOS_
+### `nativeImage.createFromNamedImage(imageName[, options])` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/10727
+```
+-->
 
 * `imageName` string
-* `hslShift` number[] (optional)
+* `options` Object | number[] (optional) - If `options` is a number array  (_Deprecated_), it is interpreted as `hslShift`. If it is an object, the
+following properties can be specified:
+  * `hslShift` number[] (optional)
+  * `pointSize` Number (optional) - Defaults to `30.0`.
+  * `weight` 'ultralight' | 'thin' | 'light' | 'regular' | 'medium' | 'semibold' | 'bold' | 'heavy' | 'black' (optional) - Defaults to `regular`.
+  * `scale` 'small' | 'medium' | 'large' (optional) - Defaults to `medium`.
 
 Returns `NativeImage`
 
@@ -239,7 +293,38 @@ const image = nativeImage.createFromNamedImage('square.and.pencil')
 where `'square.and.pencil'` is the symbol name from the
 [SF Symbols app](https://developer.apple.com/sf-symbols/).
 
+### `nativeImage.createMenuSymbol(imageName)` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/48911
+```
+-->
+
+* `imageName` string
+
+Returns `NativeImage`
+
+Creates a new `NativeImage` instance from an SF Symbol for use in a native [Menu](./menu.md). See [SF Symbols](https://developer.apple.com/sf-symbols/) for a list of possible values.
+
+```js
+const { nativeImage, MenuItem } = require('electron')
+
+const item = new MenuItem({
+  icon: nativeImage.createMenuSymbol('folder.badge.plus'),
+  label: 'Create Folder'
+})
+```
+
 ## Class: NativeImage
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1128
+```
+-->
 
 > Natively wrap images such as tray, dock, and application icons.
 
@@ -250,7 +335,19 @@ _This class is not exported from the `'electron'` module. It is only available a
 
 The following methods are available on instances of the `NativeImage` class:
 
+> [!NOTE]
+> The methods that return a `Buffer` throw an error when called from a context without a
+> Node.js environment, such as a [sandboxed](../tutorial/sandbox.md) preload script.
+> `image.toDataURL()` works in every context.
+
 #### `image.toPNG([options])`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6192
+```
+-->
 
 * `options` Object (optional)
   * `scaleFactor` Number (optional) - Defaults to 1.0.
@@ -259,14 +356,33 @@ Returns `Buffer` - A [Buffer][buffer] that contains the image's `PNG` encoded da
 
 #### `image.toJPEG(quality)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6192
+```
+-->
+
 * `quality` Integer - Between 0 - 100.
 
 Returns `Buffer` - A [Buffer][buffer] that contains the image's `JPEG` encoded data.
 
 #### `image.toBitmap([options])`
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/48178
+    description: "Normalized `NativeImage.toBitmap()` pixel data to sRGB by default."
+    breaking-changes-header: behavior-changed-nativeimagetobitmap-now-normalizes-color-space
+```
+-->
+
 * `options` Object (optional)
   * `scaleFactor` Number (optional) - Defaults to 1.0.
+  * `colorSpace` [ColorSpace](structures/color-space.md) (optional) - The target color space
+    for the output pixel data. Defaults to sRGB. Pass the image's original color space to
+    preserve the previous behavior, or another color space to get pixel values in that space.
 
 Returns `Buffer` - A [Buffer][buffer] that contains a copy of the image's raw bitmap pixel
 data.
@@ -289,12 +405,31 @@ Returns `string` - The [Data URL][data-url] of the image.
 
 #### `image.getBitmap([options])` _Deprecated_
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/48178
+    description: "Normalized `NativeImage.toBitmap()` pixel data to sRGB by default."
+    breaking-changes-header: behavior-changed-nativeimagetobitmap-now-normalizes-color-space
+```
+-->
+
 * `options` Object (optional)
   * `scaleFactor` Number (optional) - Defaults to 1.0.
+  * `colorSpace` [ColorSpace](structures/color-space.md) (optional) - The target color space
+    for the output pixel data. Defaults to sRGB. Pass the image's original color space to
+    preserve the previous behavior, or another color space to get pixel values in that space.
 
 Legacy alias for `image.toBitmap()`.
 
 #### `image.getNativeHandle()` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4791
+```
+-->
 
 Returns `Buffer` - A [Buffer][buffer] that stores C pointer to underlying native handle of
 the image. On macOS, a pointer to `NSImage` instance is returned.
@@ -305,9 +440,23 @@ image instead of a copy, so you _must_ ensure that the associated
 
 #### `image.isEmpty()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1128
+```
+-->
+
 Returns `boolean` - Whether the image is empty.
 
 #### `image.getSize([scaleFactor])`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1128
+```
+-->
 
 * `scaleFactor` Number (optional) - Defaults to 1.0.
 
@@ -317,21 +466,49 @@ If `scaleFactor` is passed, this will return the size corresponding to the image
 
 #### `image.setTemplateImage(option)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1383
+```
+-->
+
 * `option` boolean
 
 Marks the image as a macOS [template image][template-image].
 
 #### `image.isTemplateImage()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/2352
+```
+-->
+
 Returns `boolean` - Whether the image is a macOS [template image][template-image].
 
 #### `image.crop(rect)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/7488
+```
+-->
 
 * `rect` [Rectangle](structures/rectangle.md) - The area of the image to crop.
 
 Returns `NativeImage` - The cropped image.
 
 #### `image.resize(options)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/7488
+```
+-->
 
 * `options` Object
   * `width` Integer (optional) - Defaults to the image's width.
@@ -350,6 +527,13 @@ will be preserved in the resized image.
 
 #### `image.getAspectRatio([scaleFactor])`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/7488
+```
+-->
+
 * `scaleFactor` Number (optional) - Defaults to 1.0.
 
 Returns `Number` - The image's aspect ratio (width divided by height).
@@ -358,9 +542,23 @@ If `scaleFactor` is passed, this will return the aspect ratio corresponding to t
 
 #### `image.getScaleFactors()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/23543
+```
+-->
+
 Returns `Number[]` - An array of all scale factors corresponding to representations for a given `NativeImage`.
 
 #### `image.addRepresentation(options)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/8858
+```
+-->
 
 * `options` Object
   * `scaleFactor` Number (optional) - The scale factor to add the image representation for.
@@ -379,6 +577,13 @@ can be called on empty images.
 ### Instance Properties
 
 #### `nativeImage.isMacTemplateImage` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/18124
+```
+-->
 
 A `boolean` property that determines whether the image is considered a [template image][template-image].
 

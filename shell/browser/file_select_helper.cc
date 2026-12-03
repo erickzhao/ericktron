@@ -22,13 +22,11 @@
 #include "chrome/common/pref_names.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/prefs/pref_service.h"
-#include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/file_select_listener.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
-#include "net/base/filename_util.h"
 #include "net/base/mime_util.h"
 #include "shell/browser/api/electron_api_web_contents.h"
 #include "shell/browser/electron_browser_context.h"
@@ -63,10 +61,7 @@ struct FileSelectHelper::ActiveDirectoryEnumeration {
 };
 
 FileSelectHelper::FileSelectHelper()
-    : render_frame_host_(nullptr),
-      web_contents_(nullptr),
-      dialog_type_(ui::SelectFileDialog::SELECT_OPEN_FILE),
-      dialog_mode_(FileChooserParams::Mode::kOpen) {}
+    : render_frame_host_(nullptr), web_contents_(nullptr) {}
 
 FileSelectHelper::~FileSelectHelper() {
   // There may be pending file dialogs, we need to tell them that we've gone
@@ -131,7 +126,7 @@ void FileSelectHelper::OnListFile(
 void FileSelectHelper::LaunchConfirmationDialog(
     const base::FilePath& path,
     std::vector<ui::SelectedFileInfo> selected_files) {
-  ConvertToFileChooserFileInfoList(std::move(selected_files));
+  ConvertToFileChooserFileInfoList(selected_files);
 }
 
 void FileSelectHelper::OnListDone(int error) {
@@ -143,22 +138,27 @@ void FileSelectHelper::OnListDone(int error) {
     return;
   }
 
-  // This entry needs to be cleaned up when this function is done.
-  std::unique_ptr<ActiveDirectoryEnumeration> entry =
-      std::move(directory_enumeration_);
+  // Destroy the enumeration, whose DirectoryLister points back at us, before
+  // anything below can Release() and delete |this|. The lister does not touch
+  // itself after this callback returns.
+  const base::FilePath path = directory_enumeration_->path_;
+  const std::vector<base::FilePath> results =
+      std::move(directory_enumeration_->results_);
+  directory_enumeration_.reset();
+
   if (error) {
     FileSelectionCanceled();
     return;
   }
 
   std::vector<ui::SelectedFileInfo> selected_files =
-      ui::FilePathListToSelectedFileInfoList(entry->results_);
+      ui::FilePathListToSelectedFileInfoList(results);
 
   if (dialog_type_ == ui::SelectFileDialog::SELECT_UPLOAD_FOLDER) {
-    LaunchConfirmationDialog(entry->path_, std::move(selected_files));
+    LaunchConfirmationDialog(path, std::move(selected_files));
   } else {
     std::vector<FileChooserFileInfoPtr> chooser_files;
-    for (const auto& file_path : entry->results_) {
+    for (const auto& file_path : results) {
       chooser_files.push_back(
           FileChooserFileInfo::NewNativeFile(blink::mojom::NativeFileInfo::New(
               file_path, std::u16string(), std::vector<std::u16string>())));
@@ -231,24 +231,16 @@ bool FileSelectHelper::AbortIfWebContentsDestroyed() {
   return false;
 }
 
-void FileSelectHelper::SetFileSelectListenerForTesting(
-    scoped_refptr<content::FileSelectListener> listener) {
-  DCHECK(listener);
-  DCHECK(!listener_);
-  listener_ = std::move(listener);
-}
-
 std::unique_ptr<ui::SelectFileDialog::FileTypeInfo>
 FileSelectHelper::GetFileTypesFromAcceptType(
     const std::vector<std::u16string>& accept_types) {
-  std::unique_ptr<ui::SelectFileDialog::FileTypeInfo> base_file_type(
-      new ui::SelectFileDialog::FileTypeInfo());
+  auto base_file_type = std::make_unique<ui::SelectFileDialog::FileTypeInfo>();
   if (accept_types.empty())
     return base_file_type;
 
   // Create FileTypeInfo and pre-allocate for the first extension list.
-  std::unique_ptr<ui::SelectFileDialog::FileTypeInfo> file_type(
-      new ui::SelectFileDialog::FileTypeInfo(*base_file_type));
+  auto file_type =
+      std::make_unique<ui::SelectFileDialog::FileTypeInfo>(*base_file_type);
   file_type->include_all_files = true;
   file_type->extensions.resize(1);
   std::vector<base::FilePath::StringType>* extensions =
@@ -510,29 +502,4 @@ void FileSelectHelper::WebContentsDestroyed() {
   render_frame_host_ = nullptr;
   web_contents_ = nullptr;
   CleanUp();
-}
-
-// static
-bool FileSelectHelper::IsAcceptTypeValid(const std::string& accept_type) {
-  // TODO(raymes): This only does some basic checks, extend to test more cases.
-  // A 1 character accept type will always be invalid (either a "." in the case
-  // of an extension or a "/" in the case of a MIME type).
-  std::string unused;
-  if (accept_type.length() <= 1 ||
-      base::ToLowerASCII(accept_type) != accept_type ||
-      base::TrimWhitespaceASCII(accept_type, base::TRIM_ALL, &unused) !=
-          base::TRIM_NONE) {
-    return false;
-  }
-  return true;
-}
-
-// static
-base::FilePath FileSelectHelper::GetSanitizedFileName(
-    const base::FilePath& suggested_filename) {
-  if (suggested_filename.empty())
-    return {};
-  return net::GenerateFileName(
-      GURL(), std::string(), std::string(), suggested_filename.AsUTF8Unsafe(),
-      std::string(), l10n_util::GetStringUTF8(IDS_DEFAULT_DOWNLOAD_FILENAME));
 }

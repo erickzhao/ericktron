@@ -12,20 +12,26 @@
 #include "shell/common/gin_converters/time_converter.h"
 #include "shell/common/gin_helper/dictionary.h"
 #include "shell/common/gin_helper/event_emitter_caller.h"
-#include "shell/common/gin_helper/handle.h"
 #include "shell/common/gin_helper/object_template_builder.h"
+#include "shell/common/gin_helper/weak_persistent.h"
+#include "shell/common/gin_helper/wrappable_pointer_tags.h"
 #include "shell/common/node_includes.h"
+#include "v8/include/cppgc/allocation.h"
+#include "v8/include/v8-cppgc.h"
 
 namespace electron::api {
 
-gin::DeprecatedWrapperInfo AutoUpdater::kWrapperInfo = {
-    gin::kEmbedderNativeGin};
+const gin::WrapperInfo AutoUpdater::kWrapperInfo =
+    electron::MakeWrapperInfo(electron::kElectronAutoUpdater);
 
-AutoUpdater::AutoUpdater() {
+AutoUpdater::AutoUpdater(v8::Isolate* isolate) {
   auto_updater::AutoUpdater::SetDelegate(this);
+  MicrotasksRunner::AddWrappableObserver(this);
 }
 
-AutoUpdater::~AutoUpdater() {
+AutoUpdater::~AutoUpdater() = default;
+
+void AutoUpdater::OnBeforeMicrotasksRunnerDispose() {
   auto_updater::AutoUpdater::SetDelegate(nullptr);
 }
 
@@ -67,12 +73,12 @@ void AutoUpdater::OnError(const std::string& message,
 
     // add two new params for better error handling
     errorObject
-        ->Set(context, gin::StringToV8(isolate, "code"),
-              v8::Integer::New(isolate, code))
+        ->CreateDataProperty(context, gin::StringToV8(isolate, "code"),
+                             v8::Integer::New(isolate, code))
         .Check();
     errorObject
-        ->Set(context, gin::StringToV8(isolate, "domain"),
-              gin::StringToV8(isolate, domain))
+        ->CreateDataProperty(context, gin::StringToV8(isolate, "domain"),
+                             gin::StringToV8(isolate, domain))
         .Check();
 
     gin_helper::EmitEvent(isolate, wrapper, "error", errorObject, message);
@@ -98,7 +104,7 @@ void AutoUpdater::OnUpdateDownloaded(const std::string& release_notes,
   Emit("update-downloaded", release_notes, release_name, release_date, url,
        // Keep compatibility with old APIs.
        base::BindRepeating(&AutoUpdater::QuitAndInstall,
-                           base::Unretained(this)));
+                           gin_helper::WrapWeakPersistent(this)));
 }
 
 void AutoUpdater::OnWindowAllClosed() {
@@ -120,8 +126,9 @@ void AutoUpdater::QuitAndInstall() {
 }
 
 // static
-gin_helper::Handle<AutoUpdater> AutoUpdater::Create(v8::Isolate* isolate) {
-  return gin_helper::CreateHandle(isolate, new AutoUpdater());
+AutoUpdater* AutoUpdater::Create(v8::Isolate* isolate) {
+  return cppgc::MakeGarbageCollected<AutoUpdater>(
+      isolate->GetCppHeap()->GetAllocationHandle(), isolate);
 }
 
 gin::ObjectTemplateBuilder AutoUpdater::GetObjectTemplateBuilder(
@@ -138,8 +145,12 @@ gin::ObjectTemplateBuilder AutoUpdater::GetObjectTemplateBuilder(
       .SetMethod("quitAndInstall", &AutoUpdater::QuitAndInstall);
 }
 
-const char* AutoUpdater::GetTypeName() {
-  return "AutoUpdater";
+const gin::WrapperInfo* AutoUpdater::wrapper_info() const {
+  return &kWrapperInfo;
+}
+
+const char* AutoUpdater::GetHumanReadableName() const {
+  return "Electron / AutoUpdater";
 }
 
 }  // namespace electron::api

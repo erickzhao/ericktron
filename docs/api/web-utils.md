@@ -16,6 +16,13 @@ The `webUtils` module has the following methods:
 
 ### `webUtils.getPathForFile(file)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/38776
+```
+-->
+
 * `file` File - A web [File](https://developer.mozilla.org/en-US/docs/Web/API/File) object.
 
 Returns `string` - The file system path that this `File` object points to. In the case where the object passed in is not a `File` object an exception is thrown. In the case where the File object passed in was constructed in JS and is not backed by a file on disk an empty string is returned.
@@ -40,7 +47,7 @@ electronApi.doSomethingWithFile(file)
 const { contextBridge, webUtils } = require('electron')
 
 contextBridge.exposeInMainWorld('electronApi', {
-  doSomethingWithFile (file) {
+  doSomethingWithFile(file) {
     const path = webUtils.getPathForFile(file)
     // Do something with the path, e.g., send it over IPC to the main process.
     // It's best not to expose the full file path to the web content if possible.

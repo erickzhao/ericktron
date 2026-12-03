@@ -12,31 +12,38 @@ invisible state of the `viz::DisplayScheduler` owned
 by the `ui::Compositor`.
 
 diff --git a/ui/compositor/compositor.cc b/ui/compositor/compositor.cc
-index 2ddd010a675faa02c15a9a2339633e9ddebc727f..59298c6a7bb637886d8da49679d28044443c247f 100644
+index fb3d79edb6cfe24b73f3522dd3c9113c16d532c7..9b4ae2f4e7c213edb9eb7d232177a3af69956a7d 100644
 --- a/ui/compositor/compositor.cc
 +++ b/ui/compositor/compositor.cc
-@@ -370,7 +370,8 @@ void Compositor::SetLayerTreeFrameSink(
+@@ -362,9 +362,11 @@ void Compositor::SetLayerTreeFrameSink(
+   // to match the Compositor's.
    if (display_private_) {
-     disabled_swap_until_resize_ = false;
      display_private_->Resize(size());
--    display_private_->SetDisplayVisible(host_->IsVisible());
 +    // Invisible display is throttling itself.
-+    display_private_->SetDisplayVisible(background_throttling_ ? host_->IsVisible() : true);
+     display_private_->SetDisplayVisible(
+-        host_->IsVisible() ? viz::mojom::DisplayVisibility::kVisible
+-                           : viz::mojom::DisplayVisibility::kInvisible);
++        host_->IsVisible() || !background_throttling_
++            ? viz::mojom::DisplayVisibility::kVisible
++            : viz::mojom::DisplayVisibility::kInvisible);
      display_private_->SetDisplayColorSpaces(display_color_spaces_);
      display_private_->SetDisplayColorMatrix(
          gfx::SkM44ToTransform(display_color_matrix_));
-@@ -621,7 +622,9 @@ void Compositor::SetVisible(bool visible) {
+@@ -604,9 +606,11 @@ void Compositor::SetVisible(bool visible) {
    // updated then. We need to call this even if the visibility hasn't changed,
    // for the same reason.
-   if (display_private_)
--    display_private_->SetDisplayVisible(visible);
+   if (display_private_) {
 +    // Invisible display is throttling itself.
-+    display_private_->SetDisplayVisible(
-+        background_throttling_ ? visible : true);
+     display_private_->SetDisplayVisible(
+-        visible ? viz::mojom::DisplayVisibility::kVisible
+-                : viz::mojom::DisplayVisibility::kInvisible);
++        visible || !background_throttling_
++            ? viz::mojom::DisplayVisibility::kVisible
++            : viz::mojom::DisplayVisibility::kInvisible);
+   }
  
    if (changed) {
-     observer_list_.Notify(&CompositorObserver::OnCompositorVisibilityChanged,
-@@ -1085,6 +1088,15 @@ void Compositor::MaybeUpdateObserveBeginFrame() {
+@@ -1077,6 +1081,17 @@ void Compositor::MaybeUpdateObserveBeginFrame() {
        host_begin_frame_observer_->GetBoundRemote());
  }
  
@@ -45,7 +52,9 @@ index 2ddd010a675faa02c15a9a2339633e9ddebc727f..59298c6a7bb637886d8da49679d28044
 +  if (display_private_) {
 +    // Invisible display is throttling itself.
 +    display_private_->SetDisplayVisible(
-+        background_throttling_ ? host_->IsVisible() : true);
++        host_->IsVisible() || !background_throttling_
++            ? viz::mojom::DisplayVisibility::kVisible
++            : viz::mojom::DisplayVisibility::kInvisible);
 +  }
 +}
 +
@@ -53,10 +62,10 @@ index 2ddd010a675faa02c15a9a2339633e9ddebc727f..59298c6a7bb637886d8da49679d28044
  void Compositor::SetSeamlessRefreshRates(
      const std::vector<float>& seamless_refresh_rates) {
 diff --git a/ui/compositor/compositor.h b/ui/compositor/compositor.h
-index 25176dd54365848ff09f0de77d31aed77de54a15..f01bcd99f6834d38ac74998bfdf8be622fbd797b 100644
+index 7c3297062f4a0f255d21f0372de57c940a48905b..e84490feb57db48de69e9339544471e720a789a4 100644
 --- a/ui/compositor/compositor.h
 +++ b/ui/compositor/compositor.h
-@@ -514,6 +514,10 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
+@@ -509,6 +509,10 @@ class COMPOSITOR_EXPORT Compositor
  
    const cc::LayerTreeSettings& GetLayerTreeSettings() const;
  
@@ -67,7 +76,7 @@ index 25176dd54365848ff09f0de77d31aed77de54a15..f01bcd99f6834d38ac74998bfdf8be62
    size_t saved_events_metrics_count_for_testing() const {
      return host_->saved_events_metrics_count_for_testing();
    }
-@@ -724,6 +728,12 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
+@@ -722,6 +726,12 @@ class COMPOSITOR_EXPORT Compositor
    // See go/report-ux-metrics-at-painting for details.
    bool animation_started_ = false;
  

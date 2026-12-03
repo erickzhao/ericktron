@@ -1,44 +1,92 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Samuel Attard <sattard@salesforce.com>
-Date: Thu, 26 May 2022 15:38:32 -0700
+Date: Fri, 8 May 2026 13:05:01 -0700
 Subject: feat: filter out non-shareable windows in the current application in
  ScreenCaptureKitDevice
 
-This patch ensures that windows protected via win.setContentProtection(true) do not appear in full display captures via desktopCapturer.  This patch could be upstreamed but as the check is limited to in-process windows it doesn't make a lot of sense for Chromium itself.  This patch currently has a limitation that it only function for windows created / protected BEFORE the stream is started.  There is theoretical future work we can do via polling / observers to automatically update the SCContentFilter when new windows are made but for now this will solve 99+% of the problem and folks can re-order their logic a bit to get it working for their use cases.
+Ensures that windows with sharingType == NSWindowSharingNone (set via
+Electron's win.setContentProtection(true)) are excluded from full-display
+ScreenCaptureKit captures. The filtering is extracted into a
+GetNonShareableWindows() helper and applied in both OnShareableContentCreated
+(initial stream setup) and OnShareableContentForFilterUpdate (PiP state
+change handler), so content-protected windows stay excluded even when the
+SCContentFilter is rebuilt during capture.
 
+NativeScreenCapturePickerMac::Open() also adds them to the system picker
+configuration's excludedWindowIDs, so they aren't offered in the picker.
+Open() rebuilds that list on every call, so it can't be set from outside.
+
+Limitation: only filters windows protected before the query runs. Dynamically
+protecting a window during an active capture will not take effect until the
+next filter update or stream restart.
+
+diff --git a/content/browser/media/capture/native_screen_capture_picker_mac.mm b/content/browser/media/capture/native_screen_capture_picker_mac.mm
+index 7a1f9d162942c8260acf67a4c84a962b0efea044..d1da388c2dc6b6a5abda078d7d7b4b4920150dce 100644
+--- a/content/browser/media/capture/native_screen_capture_picker_mac.mm
++++ b/content/browser/media/capture/native_screen_capture_picker_mac.mm
+@@ -478,7 +478,8 @@ void API_AVAILABLE(macos(14.0))
+     }
+     NSMutableArray<NSNumber*>* excluded_window_ids = [NSMutableArray array];
+     for (NSWindow* window in [NSApp windows]) {
+-      if (![window isVisible] && ![window isMiniaturized] &&
++      if (([window sharingType] == NSWindowSharingNone ||
++           (![window isVisible] && ![window isMiniaturized])) &&
+           [window windowNumber] > 0) {
+         [excluded_window_ids addObject:@([window windowNumber])];
+       }
 diff --git a/content/browser/media/capture/screen_capture_kit_device_mac.mm b/content/browser/media/capture/screen_capture_kit_device_mac.mm
-index 34343b8a8270a25f2528efff70d5ab05d4de3242..d864b712d47452d1941aeae870da91ec2dfc8691 100644
+index 3671b2f9b894b3b24ab5afdbde7bd7da2e7b675b..52b7e10e2fd6917707e9d9d6b892bd2b1388941f 100644
 --- a/content/browser/media/capture/screen_capture_kit_device_mac.mm
 +++ b/content/browser/media/capture/screen_capture_kit_device_mac.mm
-@@ -310,6 +310,31 @@ void OnShareableContentCreated(SCShareableContent* content) {
+@@ -153,6 +153,32 @@ bool IsPresenterOverlayLargeActive(CFDictionaryRef attachment) {
+   }
+   return @[];
+ }
++
++// Returns SCWindows from |content| that correspond to in-process NSWindows
++// whose sharingType is NSWindowSharingNone (content-protected via Electron's
++// win.setContentProtection(true)). Only captures windows protected before this
++// call; dynamically protected windows require a filter update.
++API_AVAILABLE(macos(12.3))
++NSArray<SCWindow*>* GetNonShareableWindows(SCShareableContent* content) {
++  NSArray<NSWindow*>* non_sharing_nswindows = [[[NSApplication sharedApplication]
++      windows]
++      filteredArrayUsingPredicate:
++          [NSPredicate predicateWithBlock:^BOOL(NSWindow* win,
++                                               NSDictionary* bindings) {
++            return [win sharingType] == NSWindowSharingNone;
++          }]];
++  return [[content windows]
++      filteredArrayUsingPredicate:
++          [NSPredicate predicateWithBlock:^BOOL(SCWindow* win,
++                                               NSDictionary* bindings) {
++            for (NSWindow* excluded : non_sharing_nswindows) {
++              if ((CGWindowID)[excluded windowNumber] == [win windowID]) {
++                return true;
++              }
++            }
++            return false;
++          }]];
++}
+ }  // namespace
+ 
+ @interface ScreenCaptureKitDeviceHelper
+@@ -375,6 +401,9 @@ void OnShareableContentCreated(SCShareableContent* content) {
                source_.id == webrtc::kFullDesktopScreenId) {
              NSArray<SCWindow*>* excluded_windows = GetWindowsToExclude(
                  content, pip_screen_capture_coordinator_proxy_.get(), source_);
-+            NSArray<NSWindow*>* non_sharing_nswindows = [[[NSApplication
-+                sharedApplication] windows]
-+                filteredArrayUsingPredicate:[NSPredicate
-+                                                predicateWithBlock:^BOOL(
-+                                                    NSWindow* win,
-+                                                    NSDictionary* bindings) {
-+                                                  return [win sharingType] ==
-+                                                         NSWindowSharingNone;
-+                                                }]];
-+            NSArray<SCWindow*>* non_sharing_scwindows = [[content windows]
-+                filteredArrayUsingPredicate:
-+                    [NSPredicate predicateWithBlock:^BOOL(
-+                                     SCWindow* win, NSDictionary* bindings) {
-+                      for (NSWindow* excluded : non_sharing_nswindows) {
-+                        if ((CGWindowID)[excluded windowNumber] ==
-+                            [win windowID]) {
-+                          return true;
-+                        }
-+                      }
-+                      return false;
-+                    }]];
-+            // Combine excluded windows from PiP and non-shareable windows.
 +            excluded_windows = [excluded_windows
-+                arrayByAddingObjectsFromArray:non_sharing_scwindows];
++                arrayByAddingObjectsFromArray:GetNonShareableWindows(content)];
 +
              filter = [[SCContentFilter alloc] initWithDisplay:display
                                               excludingWindows:excluded_windows];
              stream_config_content_size_ =
+@@ -675,6 +704,8 @@ void OnShareableContentForFilterUpdate(SCShareableContent* content) {
+ 
+     NSArray<SCWindow*>* excluded_windows = GetWindowsToExclude(
+         content, pip_screen_capture_coordinator_proxy_.get(), source_);
++    excluded_windows = [excluded_windows
++        arrayByAddingObjectsFromArray:GetNonShareableWindows(content)];
+     SCContentFilter* filter =
+         [[SCContentFilter alloc] initWithDisplay:display
+                                 excludingWindows:excluded_windows];

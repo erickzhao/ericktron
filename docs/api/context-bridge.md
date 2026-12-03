@@ -19,12 +19,9 @@ An example of exposing an API to a renderer from an isolated preload script is g
 // Preload (Isolated World)
 const { contextBridge, ipcRenderer } = require('electron')
 
-contextBridge.exposeInMainWorld(
-  'electron',
-  {
-    doThing: () => ipcRenderer.send('do-a-thing')
-  }
-)
+contextBridge.exposeInMainWorld('electron', {
+  doThing: () => ipcRenderer.send('do-a-thing')
+})
 ```
 
 ```js @ts-nocheck
@@ -52,16 +49,37 @@ The `contextBridge` module has the following methods:
 
 ### `contextBridge.exposeInMainWorld(apiKey, api)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/20307
+```
+-->
+
 * `apiKey` string - The key to inject the API onto `window` with.  The API will be accessible on `window[apiKey]`.
 * `api` any - Your API, more information on what this API can be and how it works is available below.
 
 ### `contextBridge.exposeInIsolatedWorld(worldId, apiKey, api)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/34974
+```
+-->
 
 * `worldId` Integer - The ID of the world to inject the API into. `0` is the default world, `999` is the world used by Electron's `contextIsolation` feature. Using 999 would expose the object for preload context. We recommend using 1000+ while creating isolated world.
 * `apiKey` string - The key to inject the API onto `window` with.  The API will be accessible on `window[apiKey]`.
 * `api` any - Your API, more information on what this API can be and how it works is available below.
 
 ### `contextBridge.executeInMainWorld(executionScript)` _Experimental_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45229
+```
+-->
 
 <!-- TODO(samuelmaddock): add generics to map the `args` types to the `func` params  -->
 
@@ -90,27 +108,24 @@ An example of a complex API is shown below:
 ```js
 const { contextBridge, ipcRenderer } = require('electron')
 
-contextBridge.exposeInMainWorld(
-  'electron',
-  {
-    doThing: () => ipcRenderer.send('do-a-thing'),
-    myPromises: [Promise.resolve(), Promise.reject(new Error('whoops'))],
-    anAsyncFunction: async () => 123,
-    data: {
-      myFlags: ['a', 'b', 'c'],
-      bootTime: 1234
-    },
-    nestedAPI: {
-      evenDeeper: {
-        youCanDoThisAsMuchAsYouWant: {
-          fn: () => ({
-            returnData: 123
-          })
-        }
+contextBridge.exposeInMainWorld('electron', {
+  doThing: () => ipcRenderer.send('do-a-thing'),
+  myPromises: [Promise.resolve(), Promise.reject(new Error('whoops'))],
+  anAsyncFunction: async () => 123,
+  data: {
+    myFlags: ['a', 'b', 'c'],
+    bootTime: 1234
+  },
+  nestedAPI: {
+    evenDeeper: {
+      youCanDoThisAsMuchAsYouWant: {
+        fn: () => ({
+          returnData: 123
+        })
       }
     }
   }
-)
+})
 ```
 
 An example of `exposeInIsolatedWorld` is shown below:
@@ -118,13 +133,9 @@ An example of `exposeInIsolatedWorld` is shown below:
 ```js
 const { contextBridge, ipcRenderer } = require('electron')
 
-contextBridge.exposeInIsolatedWorld(
-  1004,
-  'electron',
-  {
-    doThing: () => ipcRenderer.send('do-a-thing')
-  }
-)
+contextBridge.exposeInIsolatedWorld(1004, 'electron', {
+  doThing: () => ipcRenderer.send('do-a-thing')
+})
 ```
 
 ```js @ts-nocheck
@@ -178,7 +189,9 @@ contextBridge.exposeInMainWorld('electron', {
 
 ```js @ts-nocheck
 // Renderer (Main World)
-window.electron.onMyEventName(data => { /* ... */ })
+window.electron.onMyEventName((data) => {
+  /* ... */
+})
 ```
 
 ### Exposing Node Global Symbols
@@ -194,7 +207,7 @@ const { contextBridge } = require('electron')
 const crypto = require('node:crypto')
 
 contextBridge.exposeInMainWorld('nodeCrypto', {
-  sha256sum (data) {
+  sha256sum(data) {
     const hash = crypto.createHash('sha256')
     hash.update(data)
     return hash.digest('hex')

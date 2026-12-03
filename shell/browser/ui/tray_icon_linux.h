@@ -36,11 +36,19 @@ class TrayIconLinux : public TrayIcon, public ui::StatusIconLinux::Delegate {
   const std::u16string& GetToolTip() const override;
   ui::MenuModel* GetMenuModel() const override;
   void OnImplInitializationFailed() override;
+  void OnImplInitializationDelayed() override;
+  void OnImplInitialized() override;
 
  private:
   enum class StatusIconType {
+    // The D-Bus icon is active.
     kDbus,
+    // The D-Bus icon is waiting for a StatusNotifierWatcher. The GTK icon is
+    // shown as a fallback until the D-Bus icon initializes.
+    kDbusDelayed,
+    // The D-Bus icon failed, and the GTK icon is active.
     kGtk,
+    // No icon is available.
     kNone,
   };
 
@@ -48,7 +56,7 @@ class TrayIconLinux : public TrayIcon, public ui::StatusIconLinux::Delegate {
 
   scoped_refptr<StatusIconLinuxDbus> status_icon_dbus_;
   std::unique_ptr<StatusIconGtk> status_icon_gtk_;
-  StatusIconType status_icon_type_;
+  StatusIconType status_icon_type_ = StatusIconType::kDbus;
 
   gfx::ImageSkia image_;
   std::u16string tool_tip_;

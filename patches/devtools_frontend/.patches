@@ -1,1 +1,1 @@
-chore_expose_ui_to_allow_electron_to_set_dock_side.patch
+build_declare_the_files_esbuild_reads_and_writes_in_bundle_steps.patch

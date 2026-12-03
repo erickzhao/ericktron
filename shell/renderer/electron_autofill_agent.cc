@@ -82,7 +82,7 @@ void AutofillAgent::Shutdown() {
   weak_ptr_factory_.InvalidateWeakPtrs();
 }
 
-void AutofillAgent::DidChangeScrollOffset() {
+void AutofillAgent::DidChangeScrollOffset(blink::mojom::ScrollType) {
   HidePopup();
 }
 
@@ -113,12 +113,12 @@ void AutofillAgent::TextFieldValueChangedImpl(
 }
 
 void AutofillAgent::TextFieldDidReceiveKeyDown(
-    const blink::WebInputElement& element,
+    const blink::WebInputElement& input_element,
     const blink::WebKeyboardEvent& event) {
-  if (event.windows_key_code == ui::VKEY_DOWN ||
-      event.windows_key_code == ui::VKEY_UP) {
-    ShowSuggestions(element, {.autofill_on_empty_values = true,
-                              .requires_caret_at_end = true});
+  if (input_element.IsTextField() && (event.windows_key_code == ui::VKEY_DOWN ||
+                                      event.windows_key_code == ui::VKEY_UP)) {
+    ShowSuggestions(input_element, {.autofill_on_empty_values = true,
+                                    .requires_caret_at_end = true});
   }
 }
 
@@ -171,6 +171,14 @@ void AutofillAgent::ShowSuggestions(const blink::WebFormControlElement& element,
     GetDataListSuggestions(input_element, &data_list_values, &data_list_labels);
   }
 
+  // With no suggestions there is nothing to show; hide any existing popup
+  // instead of asking the browser process to rebuild the native popup
+  // window for an empty list.
+  if (data_list_values.empty()) {
+    HidePopup();
+    return;
+  }
+
   ShowPopup(element, data_list_values, data_list_labels);
 }
 
@@ -206,7 +214,7 @@ void AutofillAgent::AcceptDataListSuggestion(const std::u16string& suggestion) {
     blink::WebInputElement input_element =
         element.DynamicTo<blink::WebInputElement>();
     if (!input_element.IsNull())
-      input_element.SetAutofillValue(blink::WebString::FromUTF16(suggestion));
+      input_element.SetAutofillValue(blink::WebString::FromUtf16(suggestion));
   }
 }
 

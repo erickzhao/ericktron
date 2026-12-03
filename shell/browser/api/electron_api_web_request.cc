@@ -12,23 +12,28 @@
 
 #include "base/containers/fixed_flat_map.h"
 #include "base/memory/raw_ptr.h"
-#include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/values.h"
 #include "content/public/browser/web_contents.h"
 #include "extensions/browser/api/web_request/web_request_info.h"
-#include "extensions/browser/api/web_request/web_request_resource_type.h"
+#include "extensions/browser/extension_navigation_ui_data.h"
+#include "extensions/common/api/web_request/web_request_resource_type.h"
 #include "extensions/common/url_pattern.h"
 #include "gin/converter.h"
 #include "gin/dictionary.h"
 #include "gin/object_template_builder.h"
 #include "gin/persistent.h"
+#include "net/url_request/redirect_info.h"
+#include "services/network/public/cpp/url_loader_completion_status.h"
+#include "services/network/public/mojom/url_response_head.mojom.h"
 #include "shell/browser/api/electron_api_session.h"
 #include "shell/browser/api/electron_api_web_contents.h"
 #include "shell/browser/api/electron_api_web_frame_main.h"
+#include "shell/browser/electron_browser_client.h"
 #include "shell/browser/electron_browser_context.h"
 #include "shell/browser/javascript_environment.h"
 #include "shell/browser/login_handler.h"
+#include "shell/browser/net/url_loader_factory_gate.h"
 #include "shell/common/gin_converters/callback_converter.h"
 #include "shell/common/gin_converters/frame_converter.h"
 #include "shell/common/gin_converters/gurl_converter.h"
@@ -36,7 +41,8 @@
 #include "shell/common/gin_converters/std_converter.h"
 #include "shell/common/gin_converters/value_converter.h"
 #include "shell/common/gin_helper/dictionary.h"
-#include "shell/common/gin_helper/handle.h"
+#include "shell/common/gin_helper/weak_persistent.h"
+#include "shell/common/gin_helper/wrappable_pointer_tags.h"
 #include "shell/common/node_util.h"
 
 static constexpr auto ResourceTypes =
@@ -90,7 +96,7 @@ extensions::WebRequestResourceType ParseResourceType(std::string_view value) {
 // to pass the original keys.
 v8::Local<v8::Value> HttpResponseHeadersToV8(
     net::HttpResponseHeaders* headers) {
-  base::Value::Dict response_headers;
+  base::DictValue response_headers;
   if (headers) {
     size_t iter = 0;
     std::string key;
@@ -113,6 +119,11 @@ void ToDictionary(gin_helper::Dictionary* details,
   details->Set("resourceType", info->web_request_type);
   if (!info->response_ip.empty())
     details->Set("ip", info->response_ip);
+  // The origin that issued the request (Chrome's webRequest `initiator`). It
+  // is kept from the original request across redirects and, unlike
+  // `referrer`, is not under the requesting document's control.
+  if (info->initiator)
+    details->Set("initiatorOrigin", info->initiator->Serialize());
   if (info->response_headers) {
     details->Set("fromCache", info->response_from_cache);
     details->Set("statusLine", info->response_headers->GetStatusLine());
@@ -121,8 +132,7 @@ void ToDictionary(gin_helper::Dictionary* details,
                  HttpResponseHeadersToV8(info->response_headers.get()));
   }
 
-  auto* render_frame_host = content::RenderFrameHost::FromID(
-      info->render_process_id, info->frame_routing_id);
+  auto* render_frame_host = content::RenderFrameHost::FromID(info->global_id);
   if (render_frame_host) {
     details->SetGetter("frame", render_frame_host);
     auto* web_contents =
@@ -138,8 +148,6 @@ void ToDictionary(gin_helper::Dictionary* details,
 void ToDictionary(gin_helper::Dictionary* details,
                   const network::ResourceRequest& request) {
   details->Set("referrer", request.referrer);
-  if (request.request_body)
-    details->Set("uploadData", *request.request_body);
 }
 
 void ToDictionary(gin_helper::Dictionary* details,
@@ -176,8 +184,7 @@ CalculateOnBeforeSendHeadersDelta(const net::HttpRequestHeaders* old_headers,
   // Keys of request headers to be deleted.
   std::set<std::string> deleted_request_headers;
 
-  // The event listener might not have passed any new headers if it
-  // just wanted to cancel the request.
+  // If the listener omitted requestHeaders, leave both sets empty.
   if (new_headers) {
     // Find deleted headers.
     {
@@ -200,22 +207,30 @@ CalculateOnBeforeSendHeadersDelta(const net::HttpRequestHeaders* old_headers,
     }
   }
 
-  return std::make_pair(modified_request_headers, deleted_request_headers);
+  // BeforeSendHeadersCallback takes removed headers before set headers.
+  return std::make_pair(deleted_request_headers, modified_request_headers);
+}
+
+WebRequest* ForObservedRequest(
+    const base::WeakPtr<ElectronBrowserContext>& browser_context) {
+  if (!browser_context)
+    return nullptr;
+  v8::Isolate* isolate = JavascriptEnvironment::GetIsolate();
+  v8::HandleScope scope(isolate);
+  return WebRequest::FromOrCreate(isolate, browser_context.get());
 }
 
 }  // namespace
 
-const gin::WrapperInfo WebRequest::kWrapperInfo = {{gin::kEmbedderNativeGin},
-                                                   gin::kElectronWebRequest};
+const gin::WrapperInfo WebRequest::kWrapperInfo =
+    electron::MakeWrapperInfo(electron::kElectronWebRequest);
 
-WebRequest::RequestFilter::RequestFilter(
-    std::set<URLPattern> include_url_patterns,
-    std::set<URLPattern> exclude_url_patterns,
-    std::set<extensions::WebRequestResourceType> types)
-    : include_url_patterns_(std::move(include_url_patterns)),
-      exclude_url_patterns_(std::move(exclude_url_patterns)),
-      types_(std::move(types)) {}
 WebRequest::RequestFilter::RequestFilter(const RequestFilter&) = default;
+WebRequest::RequestFilter::RequestFilter(RequestFilter&&) = default;
+WebRequest::RequestFilter& WebRequest::RequestFilter::operator=(
+    const RequestFilter&) = default;
+WebRequest::RequestFilter& WebRequest::RequestFilter::operator=(
+    RequestFilter&&) = default;
 WebRequest::RequestFilter::RequestFilter() = default;
 WebRequest::RequestFilter::~RequestFilter() = default;
 
@@ -257,6 +272,15 @@ bool WebRequest::RequestFilter::MatchesRequest(
   return MatchesURL(info->url, include_url_patterns_) &&
          !MatchesURL(info->url, exclude_url_patterns_) &&
          MatchesType(info->web_request_type);
+}
+
+uint32_t WebRequest::RequestFilter::TypeMask() const {
+  if (types_.empty())
+    return kAllResourceTypes;
+  uint32_t mask = 0;
+  for (auto type : types_)
+    mask |= 1u << static_cast<int>(type);
+  return mask;
 }
 
 void WebRequest::RequestFilter::AddUrlPatterns(
@@ -315,7 +339,9 @@ WebRequest::ResponseListenerInfo::ResponseListenerInfo(
 WebRequest::ResponseListenerInfo::ResponseListenerInfo() = default;
 WebRequest::ResponseListenerInfo::~ResponseListenerInfo() = default;
 
-WebRequest::WebRequest(base::PassKey<Session>) {}
+WebRequest::WebRequest(base::PassKey<Session>,
+                       base::WeakPtr<ElectronBrowserContext> browser_context)
+    : browser_context_{std::move(browser_context)} {}
 WebRequest::~WebRequest() = default;
 
 gin::ObjectTemplateBuilder WebRequest::GetObjectTemplateBuilder(
@@ -390,6 +416,8 @@ int WebRequest::HandleOnBeforeRequestResponseEvent(
   v8::HandleScope handle_scope(isolate);
   gin_helper::Dictionary details(isolate, v8::Object::New(isolate));
   FillDetails(&details, request_info, request, *new_url);
+  if (request.request_body)
+    details.Set("uploadData", *request.request_body);
 
   auto& allocation_handle = isolate->GetCppHeap()->GetAllocationHandle();
   ResponseCallback response = base::BindOnce(
@@ -457,10 +485,12 @@ int WebRequest::HandleOnBeforeSendHeadersResponseEvent(
   v8::HandleScope handle_scope(isolate);
   gin_helper::Dictionary details(isolate, v8::Object::New(isolate));
   FillDetails(&details, request_info, request, *headers);
+  if (request.request_body)
+    details.Set("uploadData", *request.request_body);
 
   ResponseCallback response =
       base::BindOnce(&WebRequest::OnBeforeSendHeadersListenerResult,
-                     base::Unretained(this), request_info->id);
+                     gin_helper::WrapWeakPersistent(this), request_info->id);
   info.listener.Run(gin::ConvertToV8(isolate, details), std::move(response));
   return net::ERR_IO_PENDING;
 }
@@ -497,10 +527,10 @@ void WebRequest::OnBeforeSendHeadersListenerResult(
     }
   }
 
-  // If the user passes |cancel|, |new_headers| should be nullptr.
+  // Omitted requestHeaders leaves the headers unchanged; an empty object
+  // explicitly removes them.
   const auto updated_headers = CalculateOnBeforeSendHeadersDelta(
-      old_headers,
-      result == net::ERR_BLOCKED_BY_CLIENT ? nullptr : &new_headers);
+      old_headers, user_modified_headers ? &new_headers : nullptr);
 
   // Leave |request.request_headers| unchanged if the user didn't modify it.
   if (user_modified_headers)
@@ -553,7 +583,7 @@ int WebRequest::HandleOnHeadersReceivedResponseEvent(
 
   ResponseCallback response =
       base::BindOnce(&WebRequest::OnHeadersReceivedListenerResult,
-                     base::Unretained(this), request_info->id);
+                     gin_helper::WrapWeakPersistent(this), request_info->id);
   info.listener.Run(gin::ConvertToV8(isolate, details), std::move(response));
   return net::ERR_IO_PENDING;
 }
@@ -611,8 +641,8 @@ WebRequest::AuthRequiredResponse WebRequest::OnAuthRequired(
     const net::AuthChallengeInfo& auth_info,
     WebRequest::AuthCallback callback,
     net::AuthCredentials* credentials) {
-  content::RenderFrameHost* rfh = content::RenderFrameHost::FromID(
-      request_info->render_process_id, request_info->frame_routing_id);
+  content::RenderFrameHost* rfh =
+      content::RenderFrameHost::FromID(request_info->global_id);
   content::WebContents* web_contents = nullptr;
   if (rfh)
     web_contents = content::WebContents::FromRenderFrameHost(rfh);
@@ -621,16 +651,17 @@ WebRequest::AuthRequiredResponse WebRequest::OnAuthRequired(
   blocked_request.auth_callback = std::move(callback);
   blocked_requests_[request_info->id] = std::move(blocked_request);
 
-  auto login_callback =
-      base::BindOnce(&WebRequest::OnLoginAuthResult, base::Unretained(this),
-                     request_info->id, credentials);
+  auto login_callback = base::BindOnce(&WebRequest::OnLoginAuthResult,
+                                       gin_helper::WrapWeakPersistent(this),
+                                       request_info->id, credentials);
 
   scoped_refptr<net::HttpResponseHeaders> response_headers =
       request_info->response_headers;
   blocked_requests_[request_info->id].login_handler =
       std::make_unique<LoginHandler>(
           auth_info, web_contents,
-          static_cast<base::ProcessId>(request_info->render_process_id),
+          static_cast<base::ProcessId>(
+              request_info->global_id.child_id.GetUnsafeValue()),
           request_info->url, response_headers, std::move(login_callback));
 
   return AuthRequiredResponse::AUTH_REQUIRED_RESPONSE_IO_PENDING;
@@ -744,6 +775,135 @@ void WebRequest::SetListener(Event event,
     listeners->erase(event);
   else
     (*listeners)[event] = {std::move(filter), std::move(listener)};
+  UpdateInterceptState();
+}
+
+void WebRequest::UpdateInterceptState() {
+  if (!browser_context_)
+    return;
+  uint32_t blocking = 0, observers = 0;
+  for (const auto& [event, info] : response_listeners_)
+    blocking |= info.filter.TypeMask();
+  for (const auto& [event, info] : simple_listeners_)
+    observers |= info.filter.TypeMask();
+  browser_context_->intercept_state()->SetListenerTypes(blocking, observers);
+}
+
+struct WebRequest::ObservedRequest {
+  ObservedRequest(uint64_t id,
+                  content::GlobalRenderFrameHostId frame,
+                  const network::ResourceRequest& request)
+      : id(id), frame(frame), request(request) {
+    RebuildInfo();
+  }
+
+  // WebRequestInfo is immutable; like ProxyingURLLoaderFactory, build a fresh
+  // one (same id) when a redirect changes the request.
+  void RebuildInfo() {
+    info = std::make_unique<extensions::WebRequestInfo>(
+        extensions::WebRequestInfoInitParams(
+            id, frame, nullptr, request, /*is_download=*/false,
+            /*is_async=*/true, /*is_service_worker_script=*/false,
+            /*navigation_id=*/std::nullopt));
+  }
+
+  const uint64_t id;
+  const content::GlobalRenderFrameHostId frame;
+  network::ResourceRequest request;
+  std::unique_ptr<extensions::WebRequestInfo> info;
+};
+
+// static
+void WebRequest::ObservedRequestStarted(
+    base::WeakPtr<ElectronBrowserContext> browser_context,
+    uint64_t key,
+    int render_process_id,
+    int frame_routing_id,
+    const network::ResourceRequest& request) {
+  auto* self = ForObservedRequest(browser_context);
+  if (!self)
+    return;
+  auto observed = std::make_unique<ObservedRequest>(
+      ElectronBrowserClient::Get()->NextWebRequestId(),
+      content::GlobalRenderFrameHostId(render_process_id, frame_routing_id),
+      request);
+  auto& entry = *observed;
+  self->observed_requests_.emplace(key, std::move(observed));
+  self->OnSendHeaders(entry.info.get(), entry.request, entry.request.headers);
+}
+
+// static
+void WebRequest::ObservedRequestRedirected(
+    base::WeakPtr<ElectronBrowserContext> browser_context,
+    uint64_t key,
+    const net::RedirectInfo& redirect_info,
+    network::mojom::URLResponseHeadPtr head) {
+  auto* self = ForObservedRequest(browser_context);
+  if (!self)
+    return;
+  auto it = self->observed_requests_.find(key);
+  if (it == self->observed_requests_.end())
+    return;
+  ObservedRequest& observed = *it->second;
+  observed.info->AddResponseInfoFromResourceResponse(*head);
+  self->OnBeforeRedirect(observed.info.get(), observed.request,
+                         redirect_info.new_url);
+}
+
+// static
+void WebRequest::ObservedRequestFollowedRedirect(
+    base::WeakPtr<ElectronBrowserContext> browser_context,
+    uint64_t key,
+    const network::ResourceRequest& request) {
+  auto* self = ForObservedRequest(browser_context);
+  if (!self)
+    return;
+  auto it = self->observed_requests_.find(key);
+  if (it == self->observed_requests_.end())
+    return;
+  ObservedRequest& observed = *it->second;
+  observed.request = request;
+  observed.RebuildInfo();
+  self->OnSendHeaders(observed.info.get(), observed.request,
+                      observed.request.headers);
+}
+
+// static
+void WebRequest::ObservedRequestResponded(
+    base::WeakPtr<ElectronBrowserContext> browser_context,
+    uint64_t key,
+    network::mojom::URLResponseHeadPtr head) {
+  auto* self = ForObservedRequest(browser_context);
+  if (!self)
+    return;
+  auto it = self->observed_requests_.find(key);
+  if (it == self->observed_requests_.end())
+    return;
+  ObservedRequest& observed = *it->second;
+  observed.info->AddResponseInfoFromResourceResponse(*head);
+  self->OnResponseStarted(observed.info.get(), observed.request);
+}
+
+// static
+void WebRequest::ObservedRequestFinished(
+    base::WeakPtr<ElectronBrowserContext> browser_context,
+    uint64_t key,
+    const network::URLLoaderCompletionStatus& status) {
+  auto* self = ForObservedRequest(browser_context);
+  if (!self)
+    return;
+  auto it = self->observed_requests_.find(key);
+  if (it == self->observed_requests_.end())
+    return;
+  auto observed = std::move(it->second);
+  self->observed_requests_.erase(it);
+  if (status.error_code == net::OK)
+    self->OnCompleted(observed->info.get(), observed->request,
+                      status.error_code);
+  else
+    self->OnErrorOccurred(observed->info.get(), observed->request,
+                          status.error_code);
+  self->OnRequestWillBeDestroyed(observed->info.get());
 }
 
 template <typename... Args>
@@ -790,10 +950,13 @@ WebRequest* WebRequest::FromOrCreate(v8::Isolate* isolate,
 }
 
 // static
-WebRequest* WebRequest::Create(v8::Isolate* isolate,
-                               base::PassKey<Session> passkey) {
+WebRequest* WebRequest::Create(
+    v8::Isolate* isolate,
+    base::PassKey<Session> passkey,
+    base::WeakPtr<ElectronBrowserContext> browser_context) {
   return cppgc::MakeGarbageCollected<WebRequest>(
-      isolate->GetCppHeap()->GetAllocationHandle(), std::move(passkey));
+      isolate->GetCppHeap()->GetAllocationHandle(), passkey,
+      std::move(browser_context));
 }
 
 }  // namespace electron::api

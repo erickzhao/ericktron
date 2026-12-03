@@ -9,13 +9,18 @@ channel messaging.
 
 ## Class: MessageChannelMain
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/22404
+```
+-->
+
 > Channel interface for channel messaging in the main process.
 
 Process: [Main](../glossary.md#main-process)
 
 Example:
-
-<!-- eslint-disable import/order -->
 
 ```js
 // Main process
@@ -45,9 +50,23 @@ ipcRenderer.on('port', (e) => {
 
 #### `channel.port1`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/22404
+```
+-->
+
 A [`MessagePortMain`](message-port-main.md) property.
 
 #### `channel.port2`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/22404
+```
+-->
 
 A [`MessagePortMain`](message-port-main.md) property.
 

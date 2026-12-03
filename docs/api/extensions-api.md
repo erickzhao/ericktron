@@ -1,5 +1,12 @@
 ## Class: Extensions
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45597
+```
+-->
+
 > Load and interact with extensions.
 
 Process: [Main](../glossary.md#main-process)<br />
@@ -13,6 +20,13 @@ a `Session`.
 The following events are available on instances of `Extensions`:
 
 #### Event: 'extension-loaded'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45597
+```
+-->
 
 Returns:
 
@@ -29,6 +43,13 @@ added to the "enabled" set of extensions. This includes:
 
 #### Event: 'extension-unloaded'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45597
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -38,6 +59,13 @@ Emitted after an extension is unloaded. This occurs when
 `Session.removeExtension` is called.
 
 #### Event: 'extension-ready'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45597
+```
+-->
 
 Returns:
 
@@ -53,11 +81,18 @@ The following methods are available on instances of `Extensions`:
 
 #### `extensions.loadExtension(path[, options])`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45597
+```
+-->
+
 * `path` string - Path to a directory containing an unpacked Chrome extension
 * `options` Object (optional)
   * `allowFileAccess` boolean - Whether to allow the extension to read local files over `file://`
     protocol and inject content scripts into `file://` pages. This is required e.g. for loading
-    devtools extensions on `file://` URLs. Defaults to false.
+    DevTools extensions on `file://` URLs. Defaults to false.
 
 Returns `Promise<Extension>` - resolves when the extension is loaded.
 
@@ -83,7 +118,7 @@ const path = require('node:path')
 app.whenReady().then(async () => {
   await session.defaultSession.extensions.loadExtension(
     path.join(__dirname, 'react-devtools'),
-    // allowFileAccess is required to load the devtools extension on file:// URLs.
+    // allowFileAccess is required to load the DevTools extension on file:// URLs.
     { allowFileAccess: true }
   )
   // Note that in order to use the React DevTools extension, you'll need to
@@ -103,6 +138,13 @@ This API does not support loading packed (.crx) extensions.
 
 #### `extensions.removeExtension(extensionId)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45597
+```
+-->
+
 * `extensionId` string - ID of extension to remove
 
 Unloads an extension.
@@ -113,6 +155,13 @@ Unloads an extension.
 
 #### `extensions.getExtension(extensionId)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45597
+```
+-->
+
 * `extensionId` string - ID of extension to query
 
 Returns `Extension | null` - The loaded extension with the given ID.
@@ -122,6 +171,13 @@ Returns `Extension | null` - The loaded extension with the given ID.
 > is emitted.
 
 #### `extensions.getAllExtensions()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45597
+```
+-->
 
 Returns `Extension[]` - A list of all loaded extensions.
 

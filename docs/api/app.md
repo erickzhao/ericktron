@@ -30,6 +30,13 @@ In most cases, you should do everything in the `ready` event handler.
 
 ### Event: 'ready'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/140
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -59,6 +66,13 @@ app quits or not. If the user pressed `Cmd + Q`, or the developer called
 emitted.
 
 ### Event: 'before-quit'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1176
+```
+-->
 
 Returns:
 
@@ -95,6 +109,13 @@ the `will-quit` and `window-all-closed` events.
 > to a shutdown/restart of the system or a user logout.
 
 ### Event: 'quit'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/665
+```
+-->
 
 Returns:
 
@@ -143,6 +164,13 @@ If you register the listener in response to a `ready` event, you'll miss URLs th
 
 ### Event: 'activate' _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/2777
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -153,7 +181,74 @@ this event, such as launching the application for the first time, attempting
 to re-launch the application when it's already running, or clicking on the
 application's dock or taskbar icon.
 
+### Event: 'app-shim-connected' _macOS_ _Experimental_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/54932
+```
+-->
+
+Returns:
+
+* `event` Event
+* `shim` [AppShimHost](app-shim-host.md)
+
+Emitted when an app shim connects to your app. Shims can only connect after
+[`app.startAppShimServer()`](#appstartappshimserveroptions-macos-experimental)
+has been called.
+
+Any process running as the same user can connect. Verify the shim before
+creating windows in it, for example with
+[`shim.satisfiesCodeRequirement()`](app-shim-host.md#shimsatisfiescoderequirementrequirement-experimental),
+and call `shim.quit()` to reject a shim that you do not trust.
+
+### Event: 'app-shim-version-mismatch' _macOS_ _Experimental_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/54932
+```
+-->
+
+Returns:
+
+* `event` Event
+* `bundlePath` string - The path of the app shim's bundle.
+
+Emitted when an app shim was launched but could not connect because your app's
+bundle has been replaced by a different version since your app started. A shim
+loads the version of Electron that is on disk, which cannot communicate with
+the version that is still running.
+
+The shim quits without showing any UI, so use this event to tell the user what
+happened. Shims can connect again after your app restarts.
+
+```js
+const { app, dialog } = require('electron')
+
+app.on('app-shim-version-mismatch', async () => {
+  const { response } = await dialog.showMessageBox({
+    message: `Restart ${app.name} to finish updating`,
+    buttons: ['Restart', 'Later']
+  })
+  if (response === 0) {
+    app.relaunch()
+    app.quit()
+  }
+})
+```
+
 ### Event: 'did-become-active' _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/23872
+```
+-->
 
 Returns:
 
@@ -166,6 +261,13 @@ switches to the app via the macOS App Switcher.
 
 ### Event: 'did-resign-active' _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/37933
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -175,6 +277,13 @@ for example, by clicking on another application or by using the macOS App Switch
 switch to another application.
 
 ### Event: 'continue-activity' _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/5352
+```
+-->
 
 Returns:
 
@@ -197,6 +306,13 @@ Supported activity types are specified in the app's `Info.plist` under the
 
 ### Event: 'will-continue-activity' _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9869
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -208,6 +324,13 @@ to be resumed. You should call `event.preventDefault()` if you want to handle
 this event.
 
 ### Event: 'continue-activity-error' _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9869
+```
+-->
 
 Returns:
 
@@ -221,6 +344,13 @@ fails to be resumed.
 
 ### Event: 'activity-was-continued' _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9869
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -233,6 +363,13 @@ resumed on another one.
 
 ### Event: 'update-activity-state' _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9869
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -244,15 +381,31 @@ Emitted when [Handoff][handoff] is about to be resumed on another device. If you
 
 ### Event: 'new-window-for-tab' _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9725
+```
+-->
+
 Returns:
 
 * `event` Event
 
 Emitted when the user clicks the native macOS new tab button. The new
 tab button is only visible if the current `BrowserWindow` has a
-`tabbingIdentifier`
+`tabbingIdentifier`.
+
+You must create a window in this handler in order for macOS tabbing to work as expected.
 
 ### Event: 'browser-window-blur'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1997
+```
+-->
 
 Returns:
 
@@ -263,6 +416,13 @@ Emitted when a [browserWindow](browser-window.md) gets blurred.
 
 ### Event: 'browser-window-focus'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1997
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -271,6 +431,13 @@ Returns:
 Emitted when a [browserWindow](browser-window.md) gets focused.
 
 ### Event: 'browser-window-created'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/2774
+```
+-->
 
 Returns:
 
@@ -281,6 +448,13 @@ Emitted when a new [browserWindow](browser-window.md) is created.
 
 ### Event: 'web-contents-created'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6029
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -289,6 +463,13 @@ Returns:
 Emitted when a new [webContents](web-contents.md) is created.
 
 ### Event: 'certificate-error'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3487
+```
+-->
 
 Returns:
 
@@ -321,10 +502,17 @@ app.on('certificate-error', (event, webContents, url, error, certificate, callba
 
 ### Event: 'select-client-certificate'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3487
+```
+-->
+
 Returns:
 
 * `event` Event
-* `webContents` [WebContents](web-contents.md)
+* `webContents` [WebContents](web-contents.md) | null
 * `url` URL
 * `certificateList` [Certificate[]](structures/certificate.md)
 * `callback` Function
@@ -337,6 +525,14 @@ and `callback` can be called with an entry filtered from the list. Using
 `event.preventDefault()` prevents the application from using the first
 certificate from the store.
 
+`webContents` is `null` when the request does not originate from a renderer
+process, for example when using [`net.request`](net.md#netrequestoptions) or
+[`net.fetch`](net.md#netfetchinput-init) in the main process, or from a
+[utility process](utility-process.md) created with
+`respondToAuthRequestsFromMainProcess: true`. For utility processes created
+without that flag, `net` requests proceed without a client certificate and this
+event is not emitted.
+
 ```js
 const { app } = require('electron')
 
@@ -348,13 +544,23 @@ app.on('select-client-certificate', (event, webContents, url, list, callback) =>
 
 ### Event: 'login'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3250
+```
+-->
+
 Returns:
 
 * `event` Event
-* `webContents` [WebContents](web-contents.md) (optional)
+* `webContents` [WebContents](web-contents.md) | null
 * `authenticationResponseDetails` Object
   * `url` URL
   * `pid` number
+  * `isRequestForNavigation` boolean - Indicates whether the request is for a navigation.
+  * `firstAuthAttempt` boolean - Indicates whether this is the first authentication attempt.
+  * `responseHeaders` Record\<string, string | string[]\> (optional) - The headers returned in the response.
 * `authInfo` Object
   * `isProxy` boolean
   * `scheme` string
@@ -386,9 +592,23 @@ page.
 
 ### Event: 'gpu-info-update'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/18250
+```
+-->
+
 Emitted whenever there is a GPU info update.
 
 ### Event: 'render-process-gone'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/23560
+```
+-->
 
 Returns:
 
@@ -400,6 +620,13 @@ Emitted when the renderer process unexpectedly disappears.  This is normally
 because it was crashed or killed.
 
 ### Event: 'child-process-gone'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/24367
+```
+-->
 
 Returns:
 
@@ -423,28 +650,48 @@ Returns:
     * `integrity-failure` - Windows code integrity checks failed
     * `memory-eviction` - Process proactively terminated to prevent a future out-of-memory (OOM) situation
   * `exitCode` number - The exit code for the process
-      (e.g. status from waitpid if on POSIX, from GetExitCodeProcess on Windows).
+      (e.g. status from waitpid if on POSIX, from GetExitCodeProcess on Windows),
+      unless `reason` is `launch-failed`, in which case `exitCode` will be a
+      platform-specific launch failure error code.
+  * `systemErrorCode` number (optional) _Windows_ - The Windows system error
+    code (`GetLastError()`) of the failed launch. Only set when `reason` is
+    `launch-failed`.
   * `serviceName` string (optional) - The non-localized name of the process.
   * `name` string (optional) - The name of the process.
     Examples for utility: `Audio Service`, `Content Decryption Module Service`, `Network Service`, `Video Capture`, etc.
 
 Emitted when the child process unexpectedly disappears. This is normally
-because it was crashed or killed. It does not include renderer processes.
+because it was crashed or killed, or because it failed to launch. It does not
+include renderer processes.
 
 ### Event: 'accessibility-support-changed' _macOS_ _Windows_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6446
+```
+-->
 
 Returns:
 
 * `event` Event
-* `accessibilitySupportEnabled` boolean - `true` when Chrome's accessibility
+* `accessibilitySupportEnabled` boolean - `true` when Chromium's accessibility
   support is enabled, `false` otherwise.
 
-Emitted when Chrome's accessibility support changes. This event fires when
+Emitted when Chromium's accessibility support changes. This event fires when
 assistive technologies, such as screen readers, are enabled or disabled.
 See https://www.chromium.org/developers/design-documents/accessibility for more
 details.
 
 ### Event: 'session-created'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6470
+```
+-->
 
 Returns:
 
@@ -462,6 +709,13 @@ app.on('session-created', (session) => {
 
 ### Event: 'second-instance'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/12782
+```
+-->
+
 Returns:
 
 * `event` Event
@@ -471,6 +725,8 @@ Returns:
 
 This event will be emitted inside the primary instance of your application
 when a second instance has been executed and calls `app.requestSingleInstanceLock()`.
+An instance is considered a second instance if it shares the same user data directory
+(`app.getPath('userData')`) as the primary instance (and on Windows, the same executable name).
 
 `argv` is an Array of the second instance's command line arguments,
 and `workingDirectory` is its current working directory. Usually
@@ -512,6 +768,13 @@ returning `false` in the `beforeunload` event handler.
 
 ### `app.exit([exitCode])`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/3356
+```
+-->
+
 * `exitCode` Integer (optional)
 
 Exits immediately with `exitCode`. `exitCode` defaults to 0.
@@ -521,9 +784,19 @@ and `will-quit` events will not be emitted.
 
 ### `app.relaunch([options])`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/5837
+```
+-->
+
 * `options` Object (optional)
   * `args` string[] (optional)
   * `execPath` string (optional)
+  * `deElevate` boolean (optional) _Windows_ - Start the new instance with the
+    user's normal token instead of the current elevated one. See
+    [`app.canDeElevate()`](#appcandeelevate-windows).
 
 Relaunches the app when the current instance exits.
 
@@ -548,12 +821,49 @@ app.relaunch({ args: process.argv.slice(1).concat(['--relaunch']) })
 app.exit(0)
 ```
 
+### `app.canDeElevate()` _Windows_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/54383
+```
+-->
+
+Returns `boolean` - `true` when the app runs with a full administrator token
+while UAC is enabled (for example because it was started with "Run as
+administrator", from an elevated installer or from an elevated shell), so that
+a filtered, non-elevated token exists to relaunch with. It is `false` when the
+app is not elevated, for the built-in Administrator account, and when UAC is
+turned off.
+
+Chromium's sandbox cannot always launch child processes from an elevated
+browser process, and code that was not written to run elevated should not.
+An app that does not need elevation can restart itself with the user's normal
+token before doing anything else:
+
+```js
+const { app } = require('electron')
+
+if (process.platform === 'win32' && app.canDeElevate()) {
+  app.relaunch({ deElevate: true })
+  app.exit(0)
+}
+```
+
 ### `app.isReady()`
 
 Returns `boolean` - `true` if Electron has finished initializing, `false` otherwise.
 See also `app.whenReady()`.
 
 ### `app.whenReady()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/12652
+```
+-->
 
 Returns `Promise<void>` - fulfilled when Electron is initialized.
 May be used as a convenient alternative to checking `app.isReady()`
@@ -571,20 +881,59 @@ focus but may instead show a notification or flash the app icon (Wayland).
 
 You should seek to use the `steal` option as sparingly as possible.
 
+### `app.isActive()` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/49622
+```
+-->
+
+Returns `boolean` - `true` if the application is active (i.e. focused).
+
 ### `app.hide()` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4271
+```
+-->
 
 Hides all application windows without minimizing them.
 
 ### `app.isHidden()` _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/32155
+```
+-->
+
 Returns `boolean` - `true` if the application—including all of its windows—is hidden (e.g. with `Command-H`), `false` otherwise.
 
 ### `app.show()` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4271
+```
+-->
 
 Shows application windows after they were hidden. Does not automatically focus
 them.
 
 ### `app.setAppLogsPath([path])`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/17841
+```
+-->
 
 * `path` string (optional) - A custom path for your logs. Must be absolute.
 
@@ -594,9 +943,23 @@ Calling `app.setAppLogsPath()` without a `path` parameter will result in this di
 
 ### `app.getAppPath()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/2133
+```
+-->
+
 Returns `string` - The current application directory.
 
 ### `app.getPath(name)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1026
+```
+-->
 
 * `name` string - You can request the following paths by the name:
   * `home` User's home directory.
@@ -606,13 +969,19 @@ Returns `string` - The current application directory.
     * `~/Library/Application Support` on macOS
   * `assets` The directory where app assets such as `resources.pak` are stored. By default this is the same as the folder containing the `exe` path. Available on Windows and Linux only.
   * `userData` The directory for storing your app's configuration files, which
-    by default is the `appData` directory appended with your app's name. By
-    convention files storing user data should be written to this directory, and
+    by default is the `appData` directory appended with your app's name. On
+    Windows, the app's name must not contain [reserved filename characters](#appgetname).
+    By convention files storing user data should be written to this directory, and
     it is not recommended to write large files here because some environments
-    may backup this directory to cloud storage.
+    may backup this directory to cloud storage. It is recommended to store
+    app-specific files within a subdirectory of `userData` (e.g.,
+    `path.join(app.getPath('userData'), 'my-app-data')`) rather than directly
+    in `userData` itself, to avoid naming conflicts with Chromium's own
+    subdirectories (such as `Cache`, `GPUCache`, and `Local Storage`).
   * `sessionData` The directory for storing data generated by `Session`, such
     as localStorage, cookies, disk cache, downloaded dictionaries, network
-    state, devtools files. By default this points to `userData`. Chromium may
+    state, DevTools files and compiled GPU shaders. By default this points to
+    `userData`. Chromium may
     write very large disk cache here, so if your app does not rely on browser
     storage like localStorage or cookies to save user data, it is recommended
     to set this directory to other locations to avoid polluting the `userData`
@@ -628,14 +997,22 @@ Returns `string` - The current application directory.
   * `videos` Directory for a user's videos.
   * `recent` Directory for the user's recent files (Windows only).
   * `logs` Directory for your app's log folder.
-  * `crashDumps` Directory where crash dumps are stored.
+  * `crashDumps` Directory where crash dumps are stored. See
+    [Crash Reporting](../tutorial/crash-reporting.md#what-happens-when-your-app-crashes).
 
 Returns `string` - A path to a special directory or file associated with `name`. On
 failure, an `Error` is thrown.
 
-If `app.getPath('logs')` is called without called `app.setAppLogsPath()` being called first, a default log directory will be created equivalent to calling `app.setAppLogsPath()` without a `path` parameter.
+If `app.getPath('logs')` is called without calling `app.setAppLogsPath()` being called first, a default log directory will be created equivalent to calling `app.setAppLogsPath()` without a `path` parameter.
 
 ### `app.getFileIcon(path[, options])`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/7851
+```
+-->
 
 * `path` string
 * `options` Object (optional)
@@ -648,7 +1025,7 @@ Returns `Promise<NativeImage>` - fulfilled with the app's icon, which is a [Nati
 
 Fetches a path's associated icon.
 
-On _Windows_, there a 2 kinds of icons:
+On _Windows_, there are 2 kinds of icons:
 
 * Icons associated with certain file extensions, like `.mp3`, `.png`, etc.
 * Icons inside the file itself, like `.exe`, `.dll`, `.ico`.
@@ -656,6 +1033,13 @@ On _Windows_, there a 2 kinds of icons:
 On _Linux_ and _macOS_, icons depend on the application associated with file mime type.
 
 ### `app.setPath(name, path)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1026
+```
+-->
 
 * `name` string
 * `path` string
@@ -678,6 +1062,13 @@ executable is returned.
 
 ### `app.getName()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/136
+```
+-->
+
 Returns `string` - The current application's name, which is the name in the application's
 `package.json` file.
 
@@ -686,16 +1077,104 @@ to the npm modules spec. You should usually also specify a `productName`
 field, which is your application's full capitalized name, and which will be
 preferred over `name` by Electron.
 
+Electron uses the application's name to construct the default `userData` directory.
+On Windows, neither `productName` nor `name` should contain the following special
+characters, which cannot be used in directory or file names:
+`<`, `>`, `:`, `"`, `\`, `/`, `|`, `?`, `*`. Using these characters in the application's
+name can prevent Electron from creating the default `userData` directory and cause
+the application to crash on startup.
+
 ### `app.setName(name)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/136
+```
+-->
 
 * `name` string
 
 Overrides the current application's name.
 
+On Windows, avoid the [reserved filename characters](#appgetname) in `name`.
+
 > [!NOTE]
 > This function overrides the name used internally by Electron; it does not affect the name that the OS uses.
 
+### `app.setDesktopName(name)` _Linux_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/655
+```
+-->
+
+* `name` string - The `.desktop` filename (e.g. `'com.example.MyApp.desktop'`).
+
+Sets the [`.desktop` filename](https://specifications.freedesktop.org/desktop-entry/latest/file-naming.html) on Linux.
+This must match the base filename of the app's installed `.desktop` file. The `.desktop` suffix is optional.
+
+The name (without the `.desktop` suffix) is the app's identity for Linux desktop integration.
+It should be a reverse-DNS style ID such as `com.example.MyApp`, following the
+[desktop entry naming conventions](https://specifications.freedesktop.org/desktop-entry/latest/file-naming.html).
+This value is used as:
+
+* the XDG application ID (`app_id`) on Wayland and `WM_CLASS` on X11, used to match the app's icon and window grouping.
+* the app ID that `xdg-desktop-portal` reports to portal backends such as
+  [GlobalShortcuts](global-shortcut.md).
+
+Portals increasingly enforce this identity. If the name is not a valid reverse-DNS ID or does not match an
+installed `.desktop` file:
+
+* GNOME 50.0/50.1 (Ubuntu 26.04) rejects [`globalShortcut`](global-shortcut.md) binds with
+  `org.freedesktop.portal.Error.NotAllowed` — with no error surfaced to the app (see
+  [#52218](https://github.com/electron/electron/issues/52218)).
+* `xdg-desktop-portal` 1.21 and later refuses portal sessions for app IDs it cannot resolve to a `.desktop` file.
+
+If this value is not set and `desktopName` is not present in `package.json`, Electron falls back to a lowercased,
+hyphenated slug of the app's name (e.g. `My App` → `my-app.desktop`), which is unlikely to be a valid portal
+identity — packaged apps should always set it explicitly.
+
+This API must be called before the `ready` event. The value can also be set using `desktopName` in `package.json`.
+
+### `app.setActivationToken(token)` _Linux_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/54989
+```
+-->
+
+* `token` string - An [XDG activation](https://wayland.app/protocols/xdg-activation-v1) token, or a
+  [startup notification](https://specifications.freedesktop.org/startup-notification-spec/latest/) ID on X11.
+
+Sets the token that the next window activation uses, for example
+[`win.focus()`](base-window.md#winfocus) or [`win.show()`](base-window.md#winshow).
+
+A Wayland compositor only lets an app raise and focus one of its windows when
+the request carries a token that proves the user asked for it. Electron passes
+such tokens along by itself when the app is launched or when one of its
+[`Notification`](notification.md)s is clicked. Use this method when the app gets
+a token some other way, for example from a notification it sent over D-Bus
+itself or from another process, and wants the window it activates next to come
+to the front. The token is used once. Set it before the window is created or
+shown, or once the window is on screen: a token that is set while a new window
+is still being shown may not be used.
+
+On X11 the token is set as the `_NET_STARTUP_ID` of the next window that is
+created or activated, which is where window managers read it.
+
 ### `app.getLocale()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/2800
+```
+-->
 
 Returns `string` - The current application locale, fetched using Chromium's `l10n_util` library.
 Possible return values are documented [here](https://source.chromium.org/chromium/chromium/src/+/main:ui/base/l10n/l10n_util.cc).
@@ -714,12 +1193,26 @@ To set the locale, you'll want to use a command line switch at app startup, whic
 
 ### `app.getLocaleCountryCode()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/15035
+```
+-->
+
 Returns `string` - User operating system's locale two-letter [ISO 3166](https://www.iso.org/iso-3166-country-codes.html) country code. The value is taken from native OS APIs.
 
 > [!NOTE]
 > When unable to detect locale country code, it returns empty string.
 
 ### `app.getSystemLocale()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/35697
+```
+-->
 
 Returns `string` - The current system locale. On Windows and Linux, it is fetched using Chromium's `i18n` library. On macOS, `[NSLocale currentLocale]` is used instead. To get the user's current system language, which is not always the same as the locale, it is better to use [`app.getPreferredSystemLanguages()`](#appgetpreferredsystemlanguages).
 
@@ -737,6 +1230,13 @@ Therefore, this API can be used for purposes such as choosing a format for rende
 > To see example return values of this API compared to other locale and language APIs, see [`app.getPreferredSystemLanguages()`](#appgetpreferredsystemlanguages).
 
 ### `app.getPreferredSystemLanguages()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/36035
+```
+-->
 
 Returns `string[]` - The user's preferred system languages from most preferred to least preferred, including the country codes if applicable. A user can modify and add to this list on Windows or macOS through the Language and Region settings.
 
@@ -764,9 +1264,16 @@ app.getPreferredSystemLanguages() // ['fr-CA', 'en-US', 'zh-Hans-FI', 'es-419']
 
 Both the available languages and regions and the possible return values differ between the two operating systems.
 
-As can be seen with the example above, on Windows, it is possible that a preferred system language has no country code, and that one of the preferred system languages corresponds with the language used for the regional format. On macOS, the region serves more as a default country code: the user doesn't need to have Finnish as a preferred language to use Finland as the region,and the country code `FI` is used as the country code for preferred system languages that do not have associated countries in the language name.
+As can be seen with the example above, on Windows, it is possible that a preferred system language has no country code, and that one of the preferred system languages corresponds with the language used for the regional format. On macOS, the region serves more as a default country code: the user doesn't need to have Finnish as a preferred language to use Finland as the region, and the country code `FI` is used as the country code for preferred system languages that do not have associated countries in the language name.
 
 ### `app.addRecentDocument(path)` _macOS_ _Windows_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/831
+```
+-->
 
 * `path` string
 
@@ -777,9 +1284,23 @@ bar, and on macOS, you can visit it from dock menu.
 
 ### `app.clearRecentDocuments()` _macOS_ _Windows_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/831
+```
+-->
+
 Clears the recent documents list.
 
 ### `app.getRecentDocuments()` _macOS_ _Windows_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/45839
+```
+-->
 
 Returns `string[]` - An array containing documents in the most recent documents list.
 
@@ -796,6 +1317,13 @@ console.log(recents) // ['/path/to/desktop/foo.txt'}
 ```
 
 ### `app.setAsDefaultProtocolClient(protocol[, path, args])`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4896
+```
+-->
 
 * `protocol` string - The name of your protocol, without `://`. For example,
   if you want your app to handle `electron://` links, call this method with
@@ -830,6 +1358,13 @@ The API uses the Windows Registry and `LSSetDefaultHandlerForURLScheme` internal
 
 ### `app.removeAsDefaultProtocolClient(protocol[, path, args])` _macOS_ _Windows_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4896
+```
+-->
+
 * `protocol` string - The name of your protocol, without `://`.
 * `path` string (optional) _Windows_ - Defaults to `process.execPath`
 * `args` string[] (optional) _Windows_ - Defaults to an empty array
@@ -840,6 +1375,13 @@ This method checks if the current executable as the default handler for a
 protocol (aka URI scheme). If so, it will remove the app as the default handler.
 
 ### `app.isDefaultProtocolClient(protocol[, path, args])`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/5302
+```
+-->
 
 * `protocol` string - The name of your protocol, without `://`.
 * `path` string (optional) _Windows_ - Defaults to `process.execPath`
@@ -859,6 +1401,13 @@ The API uses the Windows Registry and `LSCopyDefaultHandlerForURLScheme` interna
 
 ### `app.getApplicationNameForProtocol(url)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/20399
+```
+-->
+
 * `url` string - a URL with the protocol name to check. Unlike the other
   methods in this family, this accepts an entire URL, including `://` at a
   minimum (e.g. `https://`).
@@ -872,7 +1421,14 @@ Returns `string` - Name of the application handling the protocol, or an empty
 This method returns the application name of the default handler for the protocol
 (aka URI scheme) of a URL.
 
-### `app.getApplicationInfoForProtocol(url)` _macOS_ _Windows_
+### `app.getApplicationInfoForProtocol(url)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/24112
+```
+-->
 
 * `url` string - a URL with the protocol name to check. Unlike the other
   methods in this family, this accepts an entire URL, including `://` at a
@@ -889,6 +1445,13 @@ This method returns a promise that contains the application name, icon and path 
 
 ### `app.setUserTasks(tasks)` _Windows_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/831
+```
+-->
+
 * `tasks` [Task[]](structures/task.md) - Array of `Task` objects
 
 Adds `tasks` to the [Tasks][tasks] category of the Jump List on Windows.
@@ -903,6 +1466,13 @@ Returns `boolean` - Whether the call succeeded.
 
 ### `app.getJumpListSettings()` _Windows_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6826
+```
+-->
+
 Returns `Object`:
 
 * `minItems` Integer - The minimum number of items that will be shown in the
@@ -915,6 +1485,13 @@ Returns `Object`:
   that contains any of the removed items.
 
 ### `app.setJumpList(categories)` _Windows_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6826
+```
+-->
 
 * `categories` [JumpListCategory[]](structures/jump-list-category.md) | `null` - Array of `JumpListCategory` objects.
 
@@ -970,7 +1547,8 @@ app.setJumpList([
       { type: 'file', path: 'C:\\Projects\\project2.proj' }
     ]
   },
-  { // has a name so `type` is assumed to be "custom"
+  {
+    // has a name so `type` is assumed to be "custom"
     name: 'Tools',
     items: [
       {
@@ -994,7 +1572,8 @@ app.setJumpList([
     ]
   },
   { type: 'frequent' },
-  { // has no name and no type so `type` is assumed to be "tasks"
+  {
+    // has no name and no type so `type` is assumed to be "tasks"
     items: [
       {
         type: 'task',
@@ -1018,6 +1597,13 @@ app.setJumpList([
 
 ### `app.requestSingleInstanceLock([additionalData])`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/12782
+```
+-->
+
 * `additionalData` Record\<any, any\> (optional) - A JSON object containing additional data to send to the first instance.
 
 Returns `boolean`
@@ -1032,11 +1618,25 @@ application and your app should continue loading.  It returns `false` if your
 process should immediately quit as it has sent its parameters to another
 instance that has already acquired the lock.
 
+The single instance lock is scoped to the application's user data directory
+(`app.getPath('userData')`). Processes that share the same user data directory (and on
+Windows, the same executable name) will share the single instance lock. To run multiple
+independent instances of an application concurrently without triggering the single instance
+lock, set a different user data directory for each instance using
+[`app.setPath('userData', newPath)`](#appsetpathname-path) before calling
+`app.requestSingleInstanceLock()`.
+
 On macOS, the system enforces single instance automatically when users try to open
 a second instance of your app in Finder, and the `open-file` and `open-url`
 events will be emitted for that. However when users start your app in command
 line, the system's single instance mechanism will be bypassed, and you have to
 use this method to ensure single instance.
+
+> [!NOTE]
+> On macOS and Linux, the second instance's command line arguments and
+> `additionalData` are sent to the primary instance in a single message that is
+> limited to 32 MB. Larger messages are dropped: this method still returns
+> `false`, but the primary instance does not emit `second-instance`.
 
 An example of activating the window of primary instance when a second instance
 starts:
@@ -1072,6 +1672,13 @@ if (!gotTheLock) {
 
 ### `app.hasSingleInstanceLock()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/12782
+```
+-->
+
 Returns `boolean`
 
 This method returns whether or not this instance of your app is currently
@@ -1081,10 +1688,24 @@ holding the single instance lock.  You can request the lock with
 
 ### `app.releaseSingleInstanceLock()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/12782
+```
+-->
+
 Releases all locks that were created by `requestSingleInstanceLock`. This will
 allow multiple instances of the application to once again run side by side.
 
 ### `app.setUserActivity(type, userInfo[, webpageURL])` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/5352
+```
+-->
 
 * `type` string - Uniquely identifies the activity. Maps to
   [`NSUserActivity.activityType`][activity-type].
@@ -1097,17 +1718,45 @@ is eligible for [Handoff][handoff] to another device afterward.
 
 ### `app.getCurrentActivityType()` _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/5352
+```
+-->
+
 Returns `string` - The type of the currently running activity.
 
 ### `app.invalidateCurrentActivity()` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9869
+```
+-->
 
 Invalidates the current [Handoff][handoff] user activity.
 
 ### `app.resignCurrentActivity()` _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/18659
+```
+-->
+
 Marks the current [Handoff][handoff] user activity as inactive without invalidating it.
 
 ### `app.updateCurrentActivity(type, userInfo)` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9869
+```
+-->
 
 * `type` string - Uniquely identifies the activity. Maps to
   [`NSUserActivity.activityType`][activity-type].
@@ -1118,11 +1767,45 @@ Updates the current activity if its type matches `type`, merging the entries fro
 
 ### `app.setAppUserModelId(id)` _Windows_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/1477
+```
+-->
+
 * `id` string
 
 Changes the [Application User Model ID][app-user-model-id] to `id`.
 
+### `app.setToastActivatorCLSID(id)` _Windows_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/48132
+```
+-->
+
+* `id` string
+
+Changes the [Toast Activator CLSID][toast-activator-clsid] to `id`. If one is not set via this method, it will be randomly generated for the app.
+
+* The value must be a valid GUID/CLSID in one of the following forms:
+  * Canonical brace-wrapped: `{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}` (preferred)
+  * Canonical without braces: `XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX` (braces will be added automatically)
+* Hex digits are case-insensitive.
+
+This method should be called early (before showing notifications) so the value is baked into the registration/shortcut. Supplying an empty string or an unparsable value throws and leaves the existing (or generated) CLSID unchanged. If this method is never called, a random CLSID is generated once per run and exposed via `app.toastActivatorCLSID`.
+
 ### `app.setActivationPolicy(policy)` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/21983
+```
+-->
 
 * `policy` string - Can be 'regular', 'accessory', or 'prohibited'.
 
@@ -1134,7 +1817,52 @@ Activation policy types:
 * 'accessory' - The application doesn’t appear in the Dock and doesn’t have a menu bar, but it may be activated programmatically or by clicking on one of its windows.
 * 'prohibited' - The application doesn’t appear in the Dock and may not create windows or be activated.
 
+### `app.startAppShimServer([options])` _macOS_ _Experimental_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/54932
+```
+-->
+
+* `options` Object (optional)
+  * `name` string (optional) - A name for this server, which lets several
+    running copies of your app each have their own. It can only contain
+    letters, digits, `.`, `-` and `_`, and must match the
+    `ElectronAppShimServerName` of the shims that connect to it. Default is
+    `appshim`.
+
+Starts accepting connections from [app shims](app-shim-host.md). An
+[`app-shim-connected`](#event-app-shim-connected-macos-experimental) event is
+emitted for each shim that connects.
+
+Throws if the server cannot be started, for example because another copy of
+your app has already started a server with the same `name`.
+
+This method can only be called after the app is ready. It is not available in
+Mac App Store builds.
+
+### `app.stopAppShimServer()` _macOS_ _Experimental_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/54932
+```
+-->
+
+Stops accepting connections from app shims. Shims that have already connected
+stay connected.
+
 ### `app.importCertificate(options, callback)` _Linux_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/5197
+```
+-->
 
 * `options` Object
   * `certificate` string - Path for the pkcs12 file.
@@ -1147,6 +1875,13 @@ Imports the certificate in pkcs12 format into the platform certificate store.
 indicates success while any other value indicates failure according to Chromium [net_error_list](https://source.chromium.org/chromium/chromium/src/+/main:net/base/net_error_list.h).
 
 ### `app.configureHostResolver(options)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/30576
+```
+-->
 
 * `options` Object
   * `enableBuiltInResolver` boolean (optional) - Whether the built-in host
@@ -1198,9 +1933,7 @@ const { app } = require('electron')
 app.whenReady().then(() => {
   app.configureHostResolver({
     secureDnsMode: 'secure',
-    secureDnsServers: [
-      'https://cloudflare-dns.com/dns-query'
-    ]
+    secureDnsServers: ['https://cloudflare-dns.com/dns-query']
   })
 })
 ```
@@ -1210,13 +1943,176 @@ This API must be called after the `ready` event is emitted.
 [doh-providers]: https://source.chromium.org/chromium/chromium/src/+/main:net/dns/public/doh_provider_entry.cc;l=31?q=%22DohProviderEntry::GetList()%22&ss=chromium%2Fchromium%2Fsrc
 [RFC8484 § 3]: https://datatracker.ietf.org/doc/html/rfc8484#section-3
 
+### `app.configureWebAuthn(options)` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/51563
+```
+-->
+
+* `options` Object
+  * `touchID` Object (optional) - Enables the Touch ID / Secure Enclave platform
+    authenticator for [Web Authentication](https://www.w3.org/TR/webauthn-2/)
+    requests.
+    * `keychainAccessGroup` string - The keychain access group that WebAuthn
+      credentials will be stored under. This value **must** also be present in
+      your app's `keychain-access-groups` code-signing entitlement, and is
+      typically of the form `<TEAM_ID>.<BUNDLE_ID>.webauthn`.
+    * `promptReason` string (optional) - Customizes the reason text shown in
+      the macOS Touch ID prompt. macOS renders the prompt as
+      `"<App Name>" is trying to <promptReason>`, so the value should be a
+      lowercase sentence fragment. An optional `$1` placeholder is replaced
+      with the relying party ID (e.g. `example.com`) of the request being
+      authenticated. Defaults to `verify your identity on $1`.
+  * `platformPasskeys` boolean (optional) - Enables passkeys via Apple's
+    `ASAuthorizationController`. When enabled, passkey operations present the
+    system credential provider sheet (iCloud Keychain, 1Password, Bitwarden,
+    etc.) and credentials sync across the user's devices. Defaults to `false`.
+    Passing `null`/`undefined` (or omitting the key) leaves the previous
+    setting unchanged.
+
+Configures platform authenticators for the Web Authentication API
+(`navigator.credentials.create()` / `navigator.credentials.get()`). Until this
+is called, `PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()`
+resolves to `false` and platform-authenticator requests are not serviced.
+
+When `touchID` is provided, WebAuthn credentials are stored in the macOS
+keychain and bound to this device's Secure Enclave. Electron automatically
+generates and persists a per-[`session`](session.md) metadata secret so that
+credentials created in one partition are not visible to another.
+
+When `platformPasskeys` is `true`, passkey operations use Apple's
+`ASAuthorizationController` which delegates to the system's configured
+Credential Provider Extensions. This enables the same passkey experience as
+Safari — credentials are available across all devices signed into the same
+account. Unlike Touch ID credentials, platform passkeys are stored by the
+credential provider and scoped to the relying party, not to Electron: they are
+shared across all [`session`](session.md) partitions and with any other app or
+browser associated with the same domain. Platform passkeys cannot serve
+cross-origin (iframe) requests; those requests are left to the other available
+authenticators (Touch ID supports iframes) and a warning is logged to the
+DevTools console. The `prf` and `largeBlob` WebAuthn extensions are not
+currently supported by this authenticator — `prf` inputs are ignored, and a
+`create()` call with `largeBlob: { support: 'required' }` fails.
+
+```js
+const { app } = require('electron')
+
+app.configureWebAuthn({
+  touchID: {
+    keychainAccessGroup: 'A1B2C3D4E5.com.example.app.webauthn',
+    promptReason: 'sign in to $1'
+  },
+  platformPasskeys: true
+})
+```
+
+With the matching entitlements in your app's `entitlements.plist`:
+
+```xml
+<key>keychain-access-groups</key>
+<array>
+  <string>A1B2C3D4E5.com.example.app.webauthn</string>
+</array>
+```
+
+For platform passkeys, your app needs the Associated Domains entitlement plus an
+application identifier, both in the same `entitlements.plist`:
+
+```xml
+<key>com.apple.developer.associated-domains</key>
+<array>
+  <string>webcredentials:example.com</string>
+</array>
+<!-- Must match the App ID in your provisioning profile: <TEAM_ID>.<BUNDLE_ID>. -->
+<key>com.apple.application-identifier</key>
+<string>A1B2C3D4E5.com.example.app</string>
+```
+
+Listing these entitlements is **not** sufficient on its own — unlike most
+entitlements, `com.apple.developer.associated-domains` is _provisioning-profile
+backed_. For platform passkeys to work, **all** of the following must hold:
+
+* In the [Apple Developer portal](https://developer.apple.com/account/resources/identifiers/list),
+  your App ID (`com.example.app`) has the **Associated Domains** capability
+  enabled, and you have created a provisioning profile for that App ID.
+* That provisioning profile is **embedded in the built app bundle** at
+  `Contents/embedded.provisionprofile`. This is what authorizes the
+  associated-domains entitlement at runtime; without an embedded profile macOS
+  silently ignores the `webcredentials` association and the request fails. (Xcode
+  and [`@electron/osx-sign`](https://github.com/electron/osx-sign) embed the
+  profile for you; if you sign manually, copy it into the bundle before signing.)
+* The app is signed (ad-hoc / unsigned builds do not qualify). Both distribution
+  and development signing work — for development builds, use the developer-mode
+  path described below.
+* `com.apple.application-identifier` matches the profile's App ID. Without it,
+  `ASAuthorizationController` fails with "The calling process does not have an
+  application identifier" — this is `ASAuthorizationError` code 1004.
+* The relying party's domain (`example.com` above) serves a valid
+  [`apple-app-site-association`](https://developer.apple.com/documentation/xcode/supporting-associated-domains)
+  file over HTTPS at `/.well-known/apple-app-site-association` containing a
+  `webcredentials` entry whose `apps` array lists this app's
+  `<TEAM_ID>.<BUNDLE_ID>`.
+* The relying party ID of each request matches that associated domain.
+
+If these aren't satisfied, `ASAuthorizationController` fails before it can
+present the passkey sheet. The request surfaces to the page as a bare
+`NotAllowedError` with no further detail (Electron logs an explanatory message
+to the DevTools console on this path). Because the association is domain-based,
+platform passkeys always require a real associated domain and its AASA file —
+there is no `localhost` rpId escape hatch as there is in browsers.
+
+To test against your domain with a development-signed build (before shipping a
+distribution profile), append `?mode=developer` to the entitlement value and
+enable developer mode on the machine with `swcutil developer-mode -e true`. This
+makes macOS fetch the AASA directly from the domain — bypassing Apple's CDN
+cache — and honor the association for a development-signed app. You still need
+the embedded development provisioning profile described above:
+
+```xml
+<key>com.apple.developer.associated-domains</key>
+<array>
+  <string>webcredentials:example.com?mode=developer</string>
+</array>
+```
+
+> [!NOTE]
+> Because the request is fulfilled by the system credential provider (not a
+> browser), the `clientDataJSON` returned to the page reports
+> `origin: "https://<rpId>"` — the associated domain — rather than the page's
+> own origin. Relying-party servers that enforce a strict `expectedOrigin`
+> allowlist must include `https://<rpId>` for verification to succeed. This
+> also means the relying party cannot distinguish which subdomain of the
+> associated domain initiated the ceremony.
+
+> [!NOTE]
+> Touch ID WebAuthn credentials are device-bound and are not synced via iCloud
+> Keychain. They are only available on Macs with a Secure Enclave (Apple
+> silicon, or Intel Macs with a T2 chip).
+
 ### `app.disableHardwareAcceleration()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/5889
+```
+-->
 
 Disables hardware acceleration for current app.
 
 This method can only be called before app is ready.
 
 ### `app.isHardwareAccelerationEnabled()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/47614
+```
+-->
 
 Returns `boolean` - whether hardware acceleration is currently enabled.
 
@@ -1225,17 +2121,44 @@ Returns `boolean` - whether hardware acceleration is currently enabled.
 
 ### `app.disableDomainBlockingFor3DAPIs()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/10003
+```
+-->
+
 By default, Chromium disables 3D APIs (e.g. WebGL) until restart on a per
-domain basis if the GPU processes crashes too frequently. This function
+domain basis if the GPU process crashes too frequently. This function
 disables that behavior.
 
 This method can only be called before app is ready.
 
 ### `app.getAppMetrics()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9486
+```
+-->
+
 Returns [`ProcessMetric[]`](structures/process-metric.md): Array of `ProcessMetric` objects that correspond to memory and CPU usage statistics of all the processes associated with the app.
 
+> [!NOTE]
+> `cpu.percentCPUUsage` and `cpu.idleWakeupsPerSecond` are averages over the time since
+> the last call to `app.getAppMetrics()`, and each call starts a new measurement interval
+> for every process at once. Other code in the main process, including dependencies, shares those
+> intervals. See [`CPUUsage`](structures/cpu-usage.md) for more details.
+
 ### `app.getGPUFeatureStatus()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/9623
+```
+-->
 
 Returns [`GPUFeatureStatus`](structures/gpu-feature-status.md) - The Graphics Feature Status from `chrome://gpu/`.
 
@@ -1243,6 +2166,13 @@ Returns [`GPUFeatureStatus`](structures/gpu-feature-status.md) - The Graphics Fe
 > This information is only usable after the `gpu-info-update` event is emitted.
 
 ### `app.getGPUInfo(infoType)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/13486
+```
+-->
 
 * `infoType` string - Can be `basic` or `complete`.
 
@@ -1254,30 +2184,28 @@ For `infoType` equal to `complete`:
 For `infoType` equal to `basic`:
   Promise is fulfilled with `Object` containing fewer attributes than when requested with `complete`. Here's an example of basic response:
 
-<!-- eslint-skip -->
-
-```js
+```json5
 {
-  auxAttributes:
-   {
-     amdSwitchable: true,
-     canSupportThreadedTextureMailbox: false,
-     directComposition: false,
-     directRendering: true,
-     glResetNotificationStrategy: 0,
-     inProcessGpu: true,
-     initializationTime: 0,
-     jpegDecodeAcceleratorSupported: false,
-     optimus: false,
-     passthroughCmdDecoder: false,
-     sandboxed: false,
-     softwareRendering: false,
-     supportsOverlays: false,
-     videoDecodeAcceleratorFlags: 0
-   },
-  gpuDevice:
-   [{ active: true, deviceId: 26657, vendorId: 4098 },
-     { active: false, deviceId: 3366, vendorId: 32902 }],
+  auxAttributes: {
+    amdSwitchable: true,
+    canSupportThreadedTextureMailbox: false,
+    directComposition: false,
+    directRendering: true,
+    glResetNotificationStrategy: 0,
+    inProcessGpu: true,
+    initializationTime: 0,
+    jpegDecodeAcceleratorSupported: false,
+    optimus: false,
+    passthroughCmdDecoder: false,
+    sandboxed: false,
+    softwareRendering: false,
+    supportsOverlays: false,
+    videoDecodeAcceleratorFlags: 0
+  },
+  gpuDevice: [
+    { active: true, deviceId: 26657, vendorId: 4098 },
+    { active: false, deviceId: 3366, vendorId: 32902 }
+  ],
   machineModelName: 'MacBookPro',
   machineModelVersion: '11.5'
 }
@@ -1285,7 +2213,16 @@ For `infoType` equal to `basic`:
 
 Using `basic` should be preferred if only basic information like `vendorId` or `deviceId` is needed.
 
+Promise is rejected if the GPU is completely disabled, i.e. no hardware and software implementations are available.
+
 ### `app.setBadgeCount([count])` _Linux_ _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6243
+```
+-->
 
 * `count` Integer (optional) - If a value is provided, set the badge to the provided value otherwise, on macOS, display a plain white dot (e.g. unknown number of notifications). On Linux, if a value is not provided the badge will not display.
 
@@ -1294,29 +2231,42 @@ Returns `boolean` - Whether the call succeeded.
 Sets the counter badge for current app. Setting the count to `0` will hide the
 badge.
 
-On macOS, it shows on the dock icon. On Linux, it only works for Unity launcher.
+On macOS, it shows on the Dock icon. On Linux, it shows on docks and taskbars that support the LauncherEntry D-Bus API,
 
 > [!NOTE]
-> Unity launcher requires a `.desktop` file to work. For more information,
-> please read the [Unity integration documentation][unity-requirement].
+> On Linux, the badge is associated with the app's `.desktop` file, so
+> [`app.setDesktopName`](#appsetdesktopnamename-linux) (or the `desktopName`
+> field in `package.json`) must match the name of the app's actual `.desktop`
+> file.
 
 > [!NOTE]
 > On macOS, you need to ensure that your application has the permission
 > to display notifications for this method to work.
 
-### `app.getBadgeCount()` _Linux_ _macOS_
+### `app.getBadgeCount()` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6243
+```
+-->
 
 Returns `Integer` - The current value displayed in the counter badge.
 
-### `app.isUnityRunning()` _Linux_
-
-Returns `boolean` - Whether the current desktop environment is Unity launcher.
-
 ### `app.getLoginItemSettings([options])` _macOS_ _Windows_
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/52351
+    description: "Removed `openAsHidden`, `wasOpenedAsHidden` and `restoreState` fields from return value."
+```
+-->
+
 * `options` Object (optional)
-  * `type` string (optional) _macOS_ - Can be one of `mainAppService`, `agentService`, `daemonService`, or `loginItemService`. Defaults to `mainAppService`. Only available on macOS 13 and up. See [app.setLoginItemSettings](app.md#appsetloginitemsettingssettings-macos-windows) for more information about each type.
-  * `serviceName` string (optional) _macOS_ - The name of the service. Required if `type` is non-default. Only available on macOS 13 and up.
+  * `type` string (optional) _macOS_ - Can be `mainAppService`, `agentService`, `daemonService`, or `loginItemService`. Defaults to `mainAppService`. See [app.setLoginItemSettings](app.md#appsetloginitemsettingssettings-macos-windows) for more information about each type.
+  * `serviceName` string (optional) _macOS_ - The name of the service. Required if `type` is non-default.
   * `path` string (optional) _Windows_ - The executable path to compare against. Defaults to `process.execPath`.
   * `args` string[] (optional) _Windows_ - The command-line arguments to compare against. Defaults to an empty array.
 
@@ -1326,31 +2276,40 @@ need to pass the same arguments here for `openAtLogin` to be set correctly.
 Returns `Object`:
 
 * `openAtLogin` boolean - `true` if the app is set to open at login.
-* `openAsHidden` boolean _macOS_ _Deprecated_ - `true` if the app is set to open as hidden at login. This does not work on macOS 13 and up.
 * `wasOpenedAtLogin` boolean _macOS_ - `true` if the app was opened at login automatically.
-* `wasOpenedAsHidden` boolean _macOS_ _Deprecated_ - `true` if the app was opened as a hidden login item. This indicates that the app should not open any windows at startup. This setting is not available on [MAS builds][mas-builds] or on macOS 13 and up.
-* `restoreState` boolean _macOS_ _Deprecated_ - `true` if the app was opened as a login item that should restore the state from the previous session. This indicates that the app should restore the windows that were open the last time the app was closed. This setting is not available on [MAS builds][mas-builds] or on macOS 13 and up.
-* `status` string _macOS_ - can be one of `not-registered`, `enabled`, `requires-approval`, or `not-found`.
+* `status` string _macOS_ - can be `not-registered`, `enabled`, `requires-approval`, or `not-found`.
 * `executableWillLaunchAtLogin` boolean _Windows_ - `true` if app is set to open at login and its run key is not deactivated. This differs from `openAtLogin` as it ignores the `args` option, this property will be true if the given executable would be launched at login with **any** arguments.
 * `launchItems` Object[] _Windows_
   * `name` string _Windows_ - name value of a registry entry.
   * `path` string _Windows_ - The executable to an app that corresponds to a registry entry.
   * `args` string[] _Windows_ - the command-line arguments to pass to the executable.
-  * `scope` string _Windows_ - one of `user` or `machine`. Indicates whether the registry entry is under `HKEY_CURRENT USER` or `HKEY_LOCAL_MACHINE`.
+  * `scope` string _Windows_ - can be `user` or `machine`. Indicates whether the registry entry is under `HKEY_CURRENT USER` or `HKEY_LOCAL_MACHINE`.
   * `enabled` boolean _Windows_ - `true` if the app registry key is startup approved and therefore shows as `enabled` in Task Manager and Windows settings.
 
 ### `app.setLoginItemSettings(settings)` _macOS_ _Windows_
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/52351
+    description: "Removed `openAsHidden` option."
+```
+-->
+
+> [!IMPORTANT]
+> On macOS, your app should be [code signed and notarized](../tutorial/code-signing.md#macos-apis-that-require-code-signing)
+> for login item settings to work reliably. When an app isn't packaged, code signed,
+> and notarized, `openAtLogin` may silently fail to take effect.
+
 * `settings` Object
   * `openAtLogin` boolean (optional) - `true` to open the app at login, `false` to remove
     the app as a login item. Defaults to `false`.
-  * `openAsHidden` boolean (optional) _macOS_ _Deprecated_ - `true` to open the app as hidden. Defaults to `false`. The user can edit this setting from the System Preferences so `app.getLoginItemSettings().wasOpenedAsHidden` should be checked when the app is opened to know the current value. This setting is not available on [MAS builds][mas-builds] or on macOS 13 and up.
-  * `type` string (optional) _macOS_ - The type of service to add as a login item. Defaults to `mainAppService`. Only available on macOS 13 and up.
+  * `type` string (optional) _macOS_ - The type of service to add as a login item. Defaults to `mainAppService`.
     * `mainAppService` - The primary application.
     * `agentService` - The property list name for a launch agent. The property list name must correspond to a property list in the app’s `Contents/Library/LaunchAgents` directory.
     * `daemonService` string (optional) _macOS_ - The property list name for a launch agent. The property list name must correspond to a property list in the app’s `Contents/Library/LaunchDaemons` directory.
     * `loginItemService` string (optional) _macOS_ - The property list name for a login item service. The property list name must correspond to a property list in the app’s `Contents/Library/LoginItems` directory.
-  * `serviceName` string (optional) _macOS_ - The name of the service. Required if `type` is non-default. Only available on macOS 13 and up.
+  * `serviceName` string (optional) _macOS_ - The name of the service. Required if `type` is non-default.
   * `path` string (optional) _Windows_ - The executable to launch at login.
     Defaults to `process.execPath`.
   * `args` string[] (optional) _Windows_ - The command-line arguments to pass to
@@ -1367,7 +2326,7 @@ you'll want to set the launch path to your executable's name but a directory up,
 a stub application automatically generated by Squirrel which will automatically launch the
 latest version.
 
-``` js
+```js
 const { app } = require('electron')
 
 const path = require('node:path')
@@ -1386,11 +2345,18 @@ app.setLoginItemSettings({
 })
 ```
 
-For more information about setting different services as login items on macOS 13 and up, see [`SMAppService`](https://developer.apple.com/documentation/servicemanagement/smappservice?language=objc).
+For more information about setting different services as login items on macOS, see [`SMAppService`](https://developer.apple.com/documentation/servicemanagement/smappservice?language=objc).
 
 ### `app.isAccessibilitySupportEnabled()` _macOS_ _Windows_
 
-Returns `boolean` - `true` if Chrome's accessibility support is enabled,
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/6446
+```
+-->
+
+Returns `boolean` - `true` if Chromium's accessibility support is enabled,
 `false` otherwise. This API will return `true` if the use of assistive
 technologies, such as screen readers, has been detected. See
 https://www.chromium.org/developers/design-documents/accessibility for more
@@ -1398,9 +2364,16 @@ details.
 
 ### `app.setAccessibilitySupportEnabled(enabled)` _macOS_ _Windows_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/10305
+```
+-->
+
 * `enabled` boolean - Enable or disable [accessibility tree](https://developers.google.com/web/fundamentals/accessibility/semantics-builtin/the-accessibility-tree) rendering
 
-Manually enables Chrome's accessibility support, allowing to expose accessibility switch to users in application settings. See [Chromium's accessibility docs](https://www.chromium.org/developers/design-documents/accessibility) for more
+Manually enables Chromium's accessibility support, allowing to expose accessibility switch to users in application settings. See [Chromium's accessibility docs](https://www.chromium.org/developers/design-documents/accessibility) for more
 details. Disabled by default.
 
 This API must be called after the `ready` event is emitted.
@@ -1409,6 +2382,13 @@ This API must be called after the `ready` event is emitted.
 > Rendering accessibility tree can significantly affect the performance of your app. It should not be enabled by default. Calling this method will enable the following accessibility support features: `nativeAPIs`, `webContents`, `inlineTextBoxes`, and `extendedProperties`.
 
 ### `app.getAccessibilitySupportFeatures()` _macOS_ _Windows_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/48042
+```
+-->
 
 Returns `string[]` - Array of strings naming currently enabled accessibility support components. Possible values:
 
@@ -1441,6 +2421,13 @@ app.whenReady().then(() => {
 
 ### `app.setAccessibilitySupportFeatures(features)` _macOS_ _Windows_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/48042
+```
+-->
+
 * `features` string[] - An array of the accessibility features to enable.
 
 Possible values are:
@@ -1463,11 +2450,7 @@ const { app } = require('electron')
 
 app.whenReady().then(() => {
   // Enable a subset of features:
-  app.setAccessibilitySupportFeatures([
-    'screenReader',
-    'pdfPrinting',
-    'webContents'
-  ])
+  app.setAccessibilitySupportFeatures(['screenReader', 'pdfPrinting', 'webContents'])
 
   // Other logic
 
@@ -1478,9 +2461,23 @@ app.whenReady().then(() => {
 
 ### `app.showAboutPanel()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/15674
+```
+-->
+
 Show the app's about panel options. These options can be overridden with `app.setAboutPanelOptions(options)`. This function runs asynchronously.
 
 ### `app.setAboutPanelOptions(options)`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/7549
+```
+-->
 
 * `options` Object
   * `applicationName` string (optional) - The app's name.
@@ -1498,13 +2495,34 @@ If you do not set `credits` but still wish to surface them in your app, AppKit w
 
 ### `app.isEmojiPanelSupported()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/17359
+```
+-->
+
 Returns `boolean` - whether or not the current OS version allows for native emoji pickers.
 
 ### `app.showEmojiPanel()` _macOS_ _Windows_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/17359
+```
+-->
+
 Show the platform's native emoji picker.
 
 ### `app.startAccessingSecurityScopedResource(bookmarkData)` _mas_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/11711
+```
+-->
 
 * `bookmarkData` string - The base64 encoded security scoped bookmark data returned by the `dialog.showOpenDialog` or `dialog.showSaveDialog` methods.
 
@@ -1531,9 +2549,16 @@ fs.readFileSync(filepath)
 stopAccessingSecurityScopedResource()
 ```
 
-Start accessing a security scoped resource. With this method Electron applications that are packaged for the Mac App Store may reach outside their sandbox to access files chosen by the user. See [Apple's documentation](https://developer.apple.com/library/content/documentation/Security/Conceptual/AppSandboxDesignGuide/AppSandboxInDepth/AppSandboxInDepth.html#//apple_ref/doc/uid/TP40011183-CH3-SW16) for a description of how this system works.
+Start accessing a security scoped resource. With this method, Electron applications that are packaged for the Mac App Store may reach outside their sandbox to access files chosen by the user. See [Apple's documentation](https://developer.apple.com/documentation/professional-video-applications/enabling-security-scoped-bookmark-and-url-access) for a description of how this system works.
 
 ### `app.enableSandbox()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/14999
+```
+-->
 
 Enables full sandbox mode on the app. This means that all renderers will be launched sandboxed, regardless of the value of the `sandbox` flag in [`WebPreferences`](structures/web-preferences.md).
 
@@ -1541,10 +2566,24 @@ This method can only be called before app is ready.
 
 ### `app.isInApplicationsFolder()` _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/10142
+```
+-->
+
 Returns `boolean` - Whether the application is currently running from the
 systems Application folder. Use in combination with `app.moveToApplicationsFolder()`
 
 ### `app.moveToApplicationsFolder([options])` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/10142
+```
+-->
 
 * `options` Object (optional)
   * `conflictHandler` Function\<boolean> (optional) - A handler for potential conflict in move failure.
@@ -1573,12 +2612,14 @@ const { app, dialog } = require('electron')
 app.moveToApplicationsFolder({
   conflictHandler: (conflictType) => {
     if (conflictType === 'exists') {
-      return dialog.showMessageBoxSync({
-        type: 'question',
-        buttons: ['Halt Move', 'Continue Move'],
-        defaultId: 0,
-        message: 'An app of this name already exists'
-      }) === 1
+      return (
+        dialog.showMessageBoxSync({
+          type: 'question',
+          buttons: ['Halt Move', 'Continue Move'],
+          defaultId: 0,
+          message: 'An app of this name already exists'
+        }) === 1
+      )
     }
   }
 })
@@ -1588,11 +2629,25 @@ Would mean that if an app already exists in the user directory, if the user choo
 
 ### `app.isSecureKeyboardEntryEnabled()` _macOS_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/20678
+```
+-->
+
 Returns `boolean` - whether `Secure Keyboard Entry` is enabled.
 
 By default this API will return `false`.
 
 ### `app.setSecureKeyboardEntryEnabled(enabled)` _macOS_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/20678
+```
+-->
 
 * `enabled` boolean - Enable or disable `Secure Keyboard Entry`
 
@@ -1608,6 +2663,13 @@ details.
 
 ### `app.setProxy(config)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/41335
+```
+-->
+
 * `config` [ProxyConfig](structures/proxy-config.md)
 
 Returns `Promise<void>` - Resolves when the proxy setting process is complete.
@@ -1620,11 +2682,25 @@ This method can only be called after app is ready.
 
 ### `app.resolveProxy(url)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/41335
+```
+-->
+
 * `url` URL
 
 Returns `Promise<string>` - Resolves with the proxy information for `url` that will be used when attempting to make requests using [Net](net.md) in the [utility process](../glossary.md#utility-process).
 
 ### `app.setClientCertRequestPasswordHandler(handler)`  _Linux_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/41205
+```
+-->
 
 * `handler` Function\<Promise\<string\>\>
   * `clientCertRequestParams` Object
@@ -1640,7 +2716,7 @@ The handler is called when a password is needed to unlock a client certificate f
 ```js
 const { app } = require('electron')
 
-async function passwordPromptUI (text) {
+async function passwordPromptUI(text) {
   return new Promise((resolve, reject) => {
     // display UI to prompt user for password
     // ...
@@ -1660,7 +2736,14 @@ app.setClientCertRequestPasswordHandler(async ({ hostname, tokenName, isRetry })
 
 ### `app.accessibilitySupportEnabled` _macOS_ _Windows_
 
-A `boolean` property that's `true` if Chrome's accessibility support is enabled, `false` otherwise. This property will be `true` if the use of assistive technologies, such as screen readers, has been detected. Setting this property to `true` manually enables Chrome's accessibility support, allowing developers to expose accessibility switch to users in application settings.
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/17362
+```
+-->
+
+A `boolean` property that's `true` if Chromium's accessibility support is enabled, `false` otherwise. This property will be `true` if the use of assistive technologies, such as screen readers, has been detected. Setting this property to `true` manually enables Chromium's accessibility support, allowing developers to expose accessibility switch to users in application settings.
 
 See [Chromium's accessibility docs](https://www.chromium.org/developers/design-documents/accessibility) for more details. Disabled by default.
 
@@ -1671,18 +2754,26 @@ This API must be called after the `ready` event is emitted.
 
 ### `app.applicationMenu`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/17361
+```
+-->
+
 A `Menu | null` property that returns [`Menu`](menu.md) if one has been set and `null` otherwise.
 Users can pass a [Menu](menu.md) to set this property.
 
 ### `app.badgeCount` _Linux_ _macOS_
 
-An `Integer` property that returns the badge count for current app. Setting the count to `0` will hide the badge.
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/17363
+```
+-->
 
-On macOS, setting this with any nonzero integer shows on the dock icon. On Linux, this property only works for Unity launcher.
-
-> [!NOTE]
-> Unity launcher requires a `.desktop` file to work. For more information,
-> please read the [Unity integration documentation][unity-requirement].
+An `Integer` property that returns the badge count for current app. Setting the count to `0` will hide the badge. Setting this with any nonzero integer shows the count on the Dock icon on macOS, or on the launcher on Linux.
 
 > [!NOTE]
 > On macOS, you need to ensure that your application has the permission
@@ -1700,24 +2791,48 @@ platforms) that allows you to perform actions on your app icon in the user's doc
 
 ### `app.isPackaged` _Readonly_
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/12656
+```
+-->
+
 A `boolean` property that returns  `true` if the app is packaged, `false` otherwise. For many apps, this property can be used to distinguish development and production environments.
+
+### `app.toastActivatorCLSID` _Windows_ _Readonly_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/48132
+```
+-->
+
+A `string` property that returns the app's [Toast Activator CLSID][toast-activator-clsid].
 
 [tasks]:https://learn.microsoft.com/en-us/windows/win32/shell/taskbar-extensions#tasks
 [app-user-model-id]: https://learn.microsoft.com/en-us/windows/win32/shell/appids
+[toast-activator-clsid]: https://learn.microsoft.com/en-us/windows/win32/properties/props-system-appusermodel-toastactivatorclsid
 [electron-forge]: https://www.electronforge.io/
 [electron-packager]: https://github.com/electron/packager
 [CFBundleURLTypes]: https://developer.apple.com/library/ios/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html#//apple_ref/doc/uid/TP40009249-102207-TPXREF115
 [LSCopyDefaultHandlerForURLScheme]: https://developer.apple.com/documentation/coreservices/1441725-lscopydefaulthandlerforurlscheme?language=objc
 [handoff]: https://developer.apple.com/library/ios/documentation/UserExperience/Conceptual/Handoff/HandoffFundamentals/HandoffFundamentals.html
 [activity-type]: https://developer.apple.com/library/ios/documentation/Foundation/Reference/NSUserActivity_Class/index.html#//apple_ref/occ/instp/NSUserActivity/activityType
-[unity-requirement]: https://help.ubuntu.com/community/UnityLaunchersAndDesktopFiles#Adding_shortcuts_to_a_launcher
-[mas-builds]: ../tutorial/mac-app-store-submission-guide.md
 [Squirrel-Windows]: https://github.com/Squirrel/Squirrel.Windows
 [JumpListBeginListMSDN]: https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-icustomdestinationlist-beginlist
 [about-panel-options]: https://developer.apple.com/reference/appkit/nsapplication/1428479-orderfrontstandardaboutpanelwith?language=objc
 [happy-eyeballs-v3]: https://datatracker.ietf.org/doc/draft-pauly-happy-happyeyeballs-v3/
 
 ### `app.name`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/17701
+```
+-->
 
 A `string` property that indicates the current application's name, which is the name in the application's `package.json` file.
 
@@ -1726,7 +2841,18 @@ to the npm modules spec. You should usually also specify a `productName`
 field, which is your application's full capitalized name, and which will be
 preferred over `name` by Electron.
 
+On Windows, the application's name must not contain
+[reserved filename characters](#appgetname), because it is used to construct the
+default `userData` directory.
+
 ### `app.userAgentFallback`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/18016
+```
+-->
 
 A `string` which is the user agent string Electron will use as a global fallback.
 
@@ -1736,6 +2862,13 @@ app has the same user agent.  Set to a custom value as early as possible
 in your app's initialization to ensure that your overridden value is used.
 
 ### `app.runningUnderARM64Translation` _Readonly_ _macOS_ _Windows_
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/29168
+```
+-->
 
 A `boolean` which when `true` indicates that the app is currently running under
 an ARM64 translator (like the macOS

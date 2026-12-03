@@ -1,5 +1,12 @@
 ## Class: Debugger
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4182
+```
+-->
+
 > An alternate transport for Chrome's remote debugging protocol.
 
 Process: [Main](../glossary.md#main-process)<br />
@@ -38,15 +45,29 @@ win.webContents.debugger.sendCommand('Network.enable')
 
 #### Event: 'detach'
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4182
+```
+-->
+
 Returns:
 
 * `event` Event
 * `reason` string - Reason for detaching debugger.
 
 Emitted when the debugging session is terminated. This happens either when
-`webContents` is closed or devtools is invoked for the attached `webContents`.
+`webContents` is closed or DevTools is invoked for the attached `webContents`.
 
 #### Event: 'message'
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4182
+```
+-->
 
 Returns:
 
@@ -65,19 +86,47 @@ Emitted whenever the debugging target issues an instrumentation event.
 
 #### `debugger.attach([protocolVersion])`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4182
+```
+-->
+
 * `protocolVersion` string (optional) - Requested debugging protocol version.
 
 Attaches the debugger to the `webContents`.
 
 #### `debugger.isAttached()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4182
+```
+-->
+
 Returns `boolean` - Whether a debugger is attached to the `webContents`.
 
 #### `debugger.detach()`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4182
+```
+-->
+
 Detaches the debugger from the `webContents`.
 
 #### `debugger.sendCommand(method[, commandParams, sessionId])`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/4182
+```
+-->
 
 * `method` string - Method name, should be one of the methods defined by the
    [remote debugging protocol][rdp].
@@ -93,3 +142,12 @@ the 'returns' attribute of the command description in the remote debugging proto
 or is rejected indicating the failure of the command.
 
 Send given command to the debugging target.
+
+> [!NOTE]
+> <!-- markdownlint-disable-next-line MD032 -->
+> * If `sendCommand` is called before the target has navigated (e.g.
+>   immediately after `attach()`), the returned promise may not resolve
+>   until navigation occurs.
+> * If the command's response has no `result` data, as defined by that
+>   command's entry in the remote debugging protocol, the promise
+>   resolves with an empty object (`{}`), not `null` or `undefined`.
