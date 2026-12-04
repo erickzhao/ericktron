@@ -794,6 +794,16 @@ additional information about the custom cursor.
 
 #### Event: 'context-menu'
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/41204
+    description: "Added `popover-button` to `params.formControlType` values."
+  - pr-url: https://github.com/electron/electron/pull/44093
+    description: "Removed `select-list` from `params.formControlType` values."
+```
+-->
+
 Returns:
 
 * `event` Event

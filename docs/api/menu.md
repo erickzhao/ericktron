@@ -210,6 +210,14 @@ Emitted when a popup is closed either manually or with `menu.closePopup()`.
 
 #### `menu.items` _Readonly_
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/53876
+    description: "Made `menu.items` read-only."
+```
+-->
+
 A [`MenuItem[]`](menu-item.md) array containing the menu's items.
 
 Each `Menu` consists of multiple [`MenuItem`](menu-item.md) instances and each `MenuItem`

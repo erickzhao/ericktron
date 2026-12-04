@@ -1681,6 +1681,14 @@ Returns `boolean` - whether or not content protection is currently enabled.
 
 #### `win.setFocusable(focusable)`
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/21846
+    description: "Added Linux support."
+```
+-->
+
 * `focusable` boolean
 
 Changes whether the window can be focused.

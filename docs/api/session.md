@@ -93,6 +93,8 @@ The following events are available on instances of `Session`:
 <!--
 ```YAML history
 changes:
+  - pr-url: https://github.com/electron/electron/pull/8061
+    description: "Made `webContents` `null` for downloads not started by a page."
   - pr-url: https://github.com/electron/electron/pull/53685
     description: "Added the trailing `frame` argument."
 ```

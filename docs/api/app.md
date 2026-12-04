@@ -1666,6 +1666,14 @@ Promise is rejected if the GPU is completely disabled, i.e. no hardware and soft
 
 ### `app.setBadgeCount([count])`
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/27067
+    description: "Added Windows support."
+```
+-->
+
 * `count` Integer (optional) - If a value is provided, set the badge to the provided value otherwise, on macOS, display a plain white dot (e.g. unknown number of notifications). On Linux, if a value is not provided the badge will not display.
 
 Returns `boolean` - Whether the call succeeded.
@@ -1687,6 +1695,16 @@ On Windows, it shows as an overlay icon on the taskbar button.
 > to display notifications for this method to work.
 
 ### `app.getBadgeCount()`
+
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/27067
+    description: "Added Windows support."
+  - pr-url: https://github.com/electron/electron/pull/52739
+    description: "Added Linux support."
+```
+-->
 
 Returns `Integer` - The current value displayed in the counter badge.
 
@@ -2068,6 +2086,14 @@ A `Menu | null` property that returns [`Menu`](menu.md) if one has been set and 
 Users can pass a [Menu](menu.md) to set this property.
 
 ### `app.badgeCount`
+
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/27067
+    description: "Added Windows support."
+```
+-->
 
 An `Integer` property that returns the badge count for current app. Setting the count to `0` will hide the badge. Setting this with any nonzero integer shows the count on the Dock icon on macOS, on the launcher on Linux, or as an overlay icon on the taskbar button on Windows.
 

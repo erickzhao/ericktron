@@ -164,6 +164,8 @@ changes:
     description: "Added `headers` as a second parameter."
   - pr-url: https://github.com/electron/electron/pull/11925
     description: "Changed API to accept a single `options` argument (contains `url`, `headers`, and `serverType` properties)."
+  - pr-url: https://github.com/electron/electron/pull/49230
+    description: "Added Windows support for `headers` (MSIX updates only)."
 ```
 -->
 

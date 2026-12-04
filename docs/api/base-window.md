@@ -1215,12 +1215,28 @@ Returns `boolean` - Whether the window has a shadow.
 
 #### `win.setOpacity(opacity)`
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/51455
+    description: "Added Linux support."
+```
+-->
+
 * `opacity` number - between 0.0 (fully transparent) and 1.0 (fully opaque)
 
 Sets the opacity of the window. Out of bound number values are clamped to the
 \[0, 1] range.
 
 #### `win.getOpacity()`
+
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/51455
+    description: "Added Linux support."
+```
+-->
 
 Returns `number` - between 0.0 (fully transparent) and 1.0 (fully opaque).
 
@@ -1545,6 +1561,14 @@ there is only one tab in the current window.
 Adds a window as a tab on this window, after the tab for the window instance.
 
 #### `win.setVibrancy(type[, options])` _macOS_
+
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/35987
+    description: "Added `options.animationDuration` parameter."
+```
+-->
 
 * `type` string | null - Can be `titlebar`, `selection`, `menu`, `popover`, `sidebar`, `header`, `sheet`, `window`, `hud`, `fullscreen-ui`, `tooltip`, `content`, `under-window`, or `under-page`. See
   the [macOS documentation][vibrancy-docs] for more details.

@@ -311,6 +311,8 @@ completed.
 <!--
 ```YAML history
 changes:
+  - pr-url: https://github.com/electron/electron/pull/19752
+    description: "Made `details.fromCache` present only when response headers were received."
   - pr-url: https://github.com/electron/electron/pull/53685
     description: "Added `details.initiatorOrigin`."
 ```

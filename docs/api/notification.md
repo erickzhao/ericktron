@@ -453,6 +453,14 @@ A `boolean` property representing whether the notification has a reply action.
 
 #### `notification.urgency` _Linux_ _Windows_
 
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/50225
+    description: "Added Windows support."
+```
+-->
+
 A `string` property representing the urgency level of the notification. Can be 'normal', 'critical', or 'low'.
 
 Defaults to an empty string, which is treated as 'normal' - see [NotifyUrgency](https://developer-old.gnome.org/notification-spec/#urgency-levels) for more information.

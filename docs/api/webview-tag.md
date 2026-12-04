@@ -699,6 +699,13 @@ Returns `number` - the current zoom level.
 
 ### `<webview>.setZoomMode(mode)`
 
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/49962
+```
+-->
+
 * `mode` string - Can be `default`, `isolated`, `manual`, or `disabled`.
 
 Sets the zoom mode for the guest page. See
@@ -706,6 +713,13 @@ Sets the zoom mode for the guest page. See
 description of the modes.
 
 ### `<webview>.getZoomMode()`
+
+<!--
+```YAML history
+added:
+  - pr-url: https://github.com/electron/electron/pull/49962
+```
+-->
 
 Returns `string` - The current zoom mode. Can be `default`, `isolated`,
 `manual`, or `disabled`.
@@ -1086,6 +1100,16 @@ Emitted when DevTools is focused / opened.
 [chrome-webview]: https://developer.chrome.com/docs/extensions/reference/webviewTag/
 
 ### Event: 'context-menu'
+
+<!--
+```YAML history
+changes:
+  - pr-url: https://github.com/electron/electron/pull/41204
+    description: "Added `popover-button` to `params.formControlType` values."
+  - pr-url: https://github.com/electron/electron/pull/44093
+    description: "Removed `select-list` from `params.formControlType` values."
+```
+-->
 
 Returns:
 
