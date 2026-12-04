@@ -65,7 +65,7 @@ changes:
     * `resourceType` string - Can be `mainFrame`, `subFrame`, `stylesheet`, `script`, `image`, `font`, `object`, `xhr`, `ping`, `cspReport`, `media`, `webSocket` or `other`.
     * `referrer` string
     * `timestamp` Double
-    * `uploadData` [UploadData[]](structures/upload-data.md)
+    * `uploadData` [UploadData[]](structures/upload-data.md) (optional) - Present only when the request has a body.
   * `callback` Function
     * `response` Object
       * `cancel` boolean (optional)
@@ -330,7 +330,7 @@ changes:
     * `resourceType` string - Can be `mainFrame`, `subFrame`, `stylesheet`, `script`, `image`, `font`, `object`, `xhr`, `ping`, `cspReport`, `media`, `webSocket` or `other`.
     * `referrer` string
     * `timestamp` Double
-    * `fromCache` boolean
+    * `fromCache` boolean (optional) - Only present if response headers were received before the error.
     * `error` string - The error description.
 
 The `listener` will be called with `listener(details)` when an error occurs.

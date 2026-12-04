@@ -77,7 +77,7 @@ The following properties are available on instances of `MenuItem`:
 
 #### `menuItem.id`
 
-A `string` indicating the item's unique id.
+A `string` (optional) indicating the item's unique id.
 
 This property can be dynamically changed.
 
@@ -102,23 +102,23 @@ It can be called with `menuItem.click(event, focusedWindow, focusedWebContents)`
 * `focusedWindow` [BaseWindow](base-window.md)
 * `focusedWebContents` [WebContents](web-contents.md)
 
-#### `menuItem.submenu`
+#### `menuItem.submenu` _Readonly_
 
-A [`Menu`](menu.md) (optional) containing the menu
+A [`Menu | null`](menu.md) containing the menu
 item's submenu, if present.
 
-#### `menuItem.type`
+#### `menuItem.type` _Readonly_
 
 A `string` indicating the type of the item. Can be `normal`, `separator`, `submenu`, `checkbox`, `radio`, `header` or `palette`.
 
 > [!NOTE]
 > `header` and `palette` are only available on macOS 14 and up.
 
-#### `menuItem.role`
+#### `menuItem.role` _Readonly_
 
-A `string` (optional) indicating the item's role, if set. Can be `undo`, `redo`, `cut`, `copy`, `paste`, `pasteAndMatchStyle`, `delete`, `selectAll`, `reload`, `forceReload`, `toggleDevTools`, `resetZoom`, `zoomIn`, `zoomOut`, `toggleSpellChecker`, `togglefullscreen`, `window`, `minimize`, `close`, `help`, `about`, `services`, `hide`, `hideOthers`, `unhide`, `quit`, `startSpeaking`, `stopSpeaking`, `zoom`, `front`, `appMenu`, `fileMenu`, `editMenu`, `viewMenu`, `shareMenu`, `recentDocuments`, `toggleTabBar`, `selectNextTab`, `selectPreviousTab`, `showAllTabs`, `mergeAllWindows`, `clearRecentDocuments`, `moveTabToNewWindow` or `windowMenu`
+A `string | null` indicating the item's role in lower case, or `null` if not set. Can be `undo`, `redo`, `cut`, `copy`, `paste`, `pasteandmatchstyle`, `delete`, `selectall`, `reload`, `forcereload`, `toggledevtools`, `resetzoom`, `zoomin`, `zoomout`, `togglespellchecker`, `togglefullscreen`, `window`, `minimize`, `close`, `help`, `about`, `services`, `hide`, `hideothers`, `unhide`, `quit`, `startspeaking`, `stopspeaking`, `zoom`, `front`, `appmenu`, `filemenu`, `editmenu`, `viewmenu`, `sharemenu`, `recentdocuments`, `toggletabbar`, `selectnexttab`, `selectprevioustab`, `showalltabs`, `mergeallwindows`, `clearrecentdocuments`, `movetabtonewwindow` or `windowmenu`
 
-#### `menuItem.accelerator`
+#### `menuItem.accelerator` _Readonly_
 
 An [`Accelerator | null`](../tutorial/keyboard-shortcuts.md#accelerators) indicating the item's accelerator, if set.
 
@@ -131,7 +131,7 @@ An [`Accelerator | null`](../tutorial/keyboard-shortcuts.md#accelerators) indica
 
 #### `menuItem.icon`
 
-A `NativeImage | string` (optional) indicating the item's icon, if set.
+A `NativeImage | string | null` indicating the item's icon, if set.
 
 This property can be dynamically changed.
 
@@ -180,17 +180,17 @@ This property can be dynamically changed.
 
 #### `menuItem.sharingItem` _macOS_
 
-A [`SharingItem`](structures/sharing-item.md) indicating the item to share when the `role` is `shareMenu`.
+A [`SharingItem`](structures/sharing-item.md) (optional) indicating the item to share when the `role` is `shareMenu`.
 
 This property can be dynamically changed.
 
-#### `menuItem.commandId`
+#### `menuItem.commandId` _Readonly_
 
 A `number` indicating an item's sequential unique id.
 
-#### `menuItem.menu`
+#### `menuItem.menu` _Readonly_
 
-A [`Menu`](menu.md) that the item is a part of.
+A [`Menu`](menu.md) (optional) that the item is a part of, or `undefined` if it has not been added to a menu.
 
 #### `menuItem.badge` _macOS_
 

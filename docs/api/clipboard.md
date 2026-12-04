@@ -29,7 +29,7 @@ payloads. These follow the W3C
 using an `electron` prefix instead of `web` to avoid collisions. The
 custom formats Electron exposes are:
 
-* `electron application/bookmark` — a URL bookmark. Unlike every other
+* `electron application/bookmark` (_macOS_ _Windows_) — a URL bookmark. Unlike every other
   MIME type/custom format, its payload is a [ClipboardBookmark](structures/clipboard-bookmark.md) object
   on both the write and read sides rather than a `Blob`, so
   `getType('electron application/bookmark')` resolves to
@@ -217,7 +217,7 @@ Clears the clipboard content.
 
 ### `clipboard.selection` _Linux_ _Readonly_
 
-A `Clipboard` property — a `Clipboard` object on Linux that
+A `Clipboard | undefined` property — a `Clipboard` object on Linux that
 operates against the selection clipboard instead of the system clipboard,
 and `undefined` on all other platforms. It exposes the same `read`,
 `write`, `readText`, `writeText`, `has`, and `clear` methods as the

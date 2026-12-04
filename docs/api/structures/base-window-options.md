@@ -38,7 +38,7 @@
   screen mode or maximize window. Default is `true`.
 * `simpleFullscreen` boolean (optional) _macOS_ - Use pre-Lion fullscreen on
   macOS. Default is `false`.
-* `skipTaskbar` boolean (optional) _macOS_ _Windows_ - Whether to show the window in taskbar.
+* `skipTaskbar` boolean (optional) _Windows_ - Whether to show the window in taskbar.
   Default is `false`.
 * `hiddenInMissionControl` boolean (optional) _macOS_ - Whether window should be hidden when the user toggles into mission control.
 * `kiosk` boolean (optional) - Whether the window is in kiosk mode. Default is `false`.
@@ -62,7 +62,7 @@
 * `acceptFirstMouse` boolean (optional) _macOS_ - Whether clicking an
   inactive window will also click through to the web contents. Default is
   `false` on macOS. This option is not configurable on other platforms.
-* `disableAutoHideCursor` boolean (optional) - Whether to hide cursor when typing.
+* `disableAutoHideCursor` boolean (optional) _macOS_ - Whether to hide cursor when typing.
   Default is `false`.
 * `autoHideMenuBar` boolean (optional) _Linux_ _Windows_ - Auto hide the menu bar
   unless the `Alt` key is pressed. Default is `false`.
@@ -71,9 +71,8 @@
   allow larger-than-screen windows by default. Default is `false`.
 * `backgroundColor` string (optional) - The window's background color in Hex, RGB, RGBA, HSL, HSLA or named CSS color format. Alpha in #AARRGGBB format is supported if `transparent` is set to `true`. Default is `#FFF` (white). See [win.setBackgroundColor](../browser-window.md#winsetbackgroundcolorbackgroundcolor) for more information.
 * `hasShadow` boolean (optional) - Whether window should have a shadow. Default is `true`.
-* `opacity` number (optional) _macOS_ _Windows_ - Set the initial opacity of
-  the window, between 0.0 (fully transparent) and 1.0 (fully opaque). This
-  is only implemented on Windows and macOS.
+* `opacity` number (optional) - Set the initial opacity of
+  the window, between 0.0 (fully transparent) and 1.0 (fully opaque).
 * `darkTheme` boolean (optional) - Forces using dark theme for the window, only works on
   some GTK+3 desktop environments. Default is `false`.
 * `transparent` boolean (optional) - Makes the window [transparent](../../tutorial/custom-window-styles.md#transparent-windows).
@@ -117,7 +116,7 @@
   to `false` will remove window shadow and window animations, and disable window
   resizing via dragging the window edges. Default is `true`.
 * `vibrancy` string (optional) _macOS_ - Add a type of vibrancy effect to
-  the window, only on macOS. Can be `appearance-based`, `titlebar`, `selection`,
+  the window, only on macOS. Can be `titlebar`, `selection`,
   `menu`, `popover`, `sidebar`, `header`, `sheet`, `window`, `hud`, `fullscreen-ui`,
   `tooltip`, `content`, `under-window`, or `under-page`.
 * `backgroundMaterial` string (optional) _Windows_ - Set the window's

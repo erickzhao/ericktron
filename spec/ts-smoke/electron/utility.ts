@@ -1,8 +1,8 @@
 import { localAIHandler, net, systemPreferences, LanguageModelUtility } from 'electron/utility';
 
-process.parentPort.on('message', (e) => {
+process.parentPort!.on('message', (e) => {
   if (e.data === 'Hello from parent!') {
-    process.parentPort.postMessage('Hello from child!');
+    process.parentPort!.postMessage('Hello from child!');
   }
 });
 
@@ -29,9 +29,6 @@ request.on('response', (response) => {
   });
   response.on('error', () => {
     console.log('"error" event emitted');
-  });
-  response.on('aborted', () => {
-    console.log('"aborted" event emitted');
   });
 });
 request.on('login', (authInfo, callback) => {

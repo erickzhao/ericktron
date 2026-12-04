@@ -223,7 +223,7 @@ added:
     * `dontAddToRecent` _Windows_ - Do not add the item being saved to the recent documents list.
   * `securityScopedBookmarks` boolean (optional) _macOS_ _mas_ - Create a [security scoped bookmark](https://developer.apple.com/documentation/professional-video-applications/enabling-security-scoped-bookmark-and-url-access) when packaged for the Mac App Store. If this option is enabled and the file doesn't already exist a blank file will be created at the chosen path.
 
-Returns `string`, the path of the file chosen by the user; if the dialog is cancelled it returns an empty string.
+Returns `string | undefined`, the path of the file chosen by the user; if the dialog is cancelled it returns `undefined` (an empty string on Linux).
 
 The `window` argument allows the dialog to attach itself to a parent window, making it modal.
 
@@ -449,7 +449,7 @@ On Windows the options are more limited, due to the Win32 APIs used:
 | macOS mas  | True                            |   Success   | `['LONGBOOKMARKSTRING']`       |
 | macOS mas  | True                            |    Error    | `['']` (array of empty string) |
 | macOS mas  | False                           |      NA     | `[]` (empty array)             |
-| non mas    | any                             |      NA     | `[]` (empty array)             |
+| non mas    | any                             |      NA     | `undefined` (field absent)     |
 
 ## Sheets
 

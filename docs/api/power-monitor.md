@@ -28,7 +28,7 @@ Emitted when system changes to battery power.
 
 Returns:
 
-* `details` Event\<\>
+* `details` Object
   * `state` string - The system's new thermal state. Can be `unknown`, `nominal`, `fair`, `serious`, `critical`.
 
 Emitted when the thermal state of the system changes. Notification of a change
@@ -47,7 +47,7 @@ See https://developer.apple.com/library/archive/documentation/Performance/Concep
 
 Returns:
 
-* `details` Event\<\>
+* `details` Object
   * `limit` number - The operating system's advertised speed limit for CPUs, in percent.
 
 Notification of a change in the operating system's advertised speed limit for

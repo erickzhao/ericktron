@@ -17,6 +17,6 @@ _This class is not exported from the `'electron'` module. It is only available a
 
 The following properties are available on instances of `TouchBarSpacer`:
 
-#### `touchBarSpacer.size`
+#### `touchBarSpacer.size` _Readonly_
 
 A `string` representing the size of the spacer.  Can be `small`, `large` or `flexible`.

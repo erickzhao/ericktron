@@ -142,9 +142,6 @@
 * `disableHtmlFullscreenWindowResize` boolean (optional) - Whether to
   prevent the window from resizing when entering HTML Fullscreen. Default
   is `false`.
-* `accessibleTitle` string (optional) - An alternative title string provided only
-  to accessibility tools such as screen readers. This string is not directly
-  visible to users.
 * `spellcheck` boolean (optional) - Whether to enable the builtin spellchecker.
   Default is `true`.
 * `v8CacheOptions` string (optional) - Enforces the v8 code caching policy

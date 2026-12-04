@@ -937,9 +937,6 @@ app.whenReady().then(() => {
     response.on('error', () => {
       console.log('"error" event emitted');
     });
-    response.on('aborted', () => {
-      console.log('"aborted" event emitted');
-    });
   });
   request.on('login', (authInfo, callback) => {
     callback('username', 'password');
@@ -1269,7 +1266,7 @@ session.defaultSession.clearStorageData({ storages: ['shadercache', 'cachestorag
 session.defaultSession.clearStorageData({ storages: ['wrong_path'] });
 
 session.defaultSession.on('will-download', (event, item, webContents) => {
-  console.log('will-download', webContents.id);
+  console.log('will-download', webContents?.id);
   event.preventDefault();
   require('got')(item.getURL()).then((data: any) => {
     require('node:fs').writeFileSync('/somewhere', data);
@@ -1278,7 +1275,7 @@ session.defaultSession.on('will-download', (event, item, webContents) => {
 
 // In the main process.
 session.defaultSession.on('will-download', (event, item, webContents) => {
-  console.log('will-download', webContents.id);
+  console.log('will-download', webContents?.id);
   // Set the save path, making Electron not to prompt a save dialog.
   item.setSavePath('/tmp/save.pdf');
   console.log(item.getSavePath());

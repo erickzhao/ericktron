@@ -223,7 +223,7 @@ Returns:
 * `event` Event
 * `newBounds` [Rectangle](structures/rectangle.md) - Size the window is being resized to.
 * `details` Object
-  * `edge` (string) - The edge of the window being dragged for resizing. Can be `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left` or `bottom-right`.
+  * `edge` (string) - The edge of the window being dragged for resizing. Can be `bottom`, `top`, `left`, `right`, `top-left`, `top-right`, `bottom-left` or `bottom-right`.
 
 Emitted before the window is resized. Calling `event.preventDefault()` will prevent the window from being resized.
 
@@ -275,6 +275,14 @@ Emitted when the window enters a full-screen state.
 #### Event: 'leave-full-screen'
 
 Emitted when the window leaves a full-screen state.
+
+#### Event: 'enter-html-full-screen'
+
+Emitted when the window enters a full-screen state triggered by HTML API.
+
+#### Event: 'leave-html-full-screen'
+
+Emitted when the window leaves a full-screen state triggered by HTML API.
 
 #### Event: 'always-on-top-changed'
 
@@ -449,7 +457,7 @@ A `boolean` property that determines whether the window is in simple (pre-Lion) 
 
 A `boolean` property that determines whether the window is in fullscreen mode.
 
-#### `win.focusable` _Windows_ _macOS_
+#### `win.focusable`
 
 A `boolean` property that determines whether the window is focusable.
 
@@ -1056,7 +1064,7 @@ changes:
 
 Starts or stops flashing the window to attract user's attention.
 
-#### `win.setSkipTaskbar(skip)` _macOS_ _Windows_
+#### `win.setSkipTaskbar(skip)` _Windows_
 
 * `skip` boolean
 
@@ -1161,7 +1169,7 @@ Remove the window's menu bar.
 
 * `progress` Double
 * `options` Object (optional)
-  * `mode` string _Windows_ - Mode for the progress bar. Can be `none`, `normal`, `indeterminate`, `error` or `paused`.
+  * `mode` string (optional) _Windows_ - Mode for the progress bar. Can be `none`, `normal`, `indeterminate`, `error` or `paused`.
 
 Sets progress value in progress bar. Valid range is \[0, 1.0].
 
@@ -1205,17 +1213,16 @@ Sets whether the window should have a shadow.
 
 Returns `boolean` - Whether the window has a shadow.
 
-#### `win.setOpacity(opacity)` _Windows_ _macOS_
+#### `win.setOpacity(opacity)`
 
 * `opacity` number - between 0.0 (fully transparent) and 1.0 (fully opaque)
 
-Sets the opacity of the window. On Linux, does nothing. Out of bound number
-values are clamped to the \[0, 1] range.
+Sets the opacity of the window. Out of bound number values are clamped to the
+\[0, 1] range.
 
 #### `win.getOpacity()`
 
-Returns `number` - between 0.0 (fully transparent) and 1.0 (fully opaque). On
-Linux, always returns 1.
+Returns `number` - between 0.0 (fully transparent) and 1.0 (fully opaque).
 
 #### `win.setShape(rects)` _Windows_ _Linux_ _Experimental_
 
@@ -1270,6 +1277,8 @@ The `flags` is an array that can include following `string`s:
 
 * `region` [Rectangle](structures/rectangle.md) - Region of the window
 
+Returns `boolean` - Whether the operation succeeded.
+
 Sets the region of the window to show as the thumbnail image displayed when
 hovering over the window in the taskbar. You can reset the thumbnail to be
 the entire window by specifying an empty region:
@@ -1278,6 +1287,8 @@ the entire window by specifying an empty region:
 #### `win.setThumbnailToolTip(toolTip)` _Windows_
 
 * `toolTip` string
+
+Returns `boolean` - Whether the operation succeeded.
 
 Sets the toolTip that is displayed when hovering over the window thumbnail
 in the taskbar.
@@ -1465,7 +1476,7 @@ app.commandLine.appendSwitch('disable-features', 'AllowWindowCaptureExclusionInR
 
 Returns `boolean` - whether or not content protection is currently enabled.
 
-#### `win.setFocusable(focusable)` _macOS_ _Windows_
+#### `win.setFocusable(focusable)`
 
 * `focusable` boolean
 
@@ -1473,7 +1484,7 @@ Changes whether the window can be focused.
 
 On macOS it does not remove the focus from the window.
 
-#### `win.isFocusable()` _macOS_ _Windows_
+#### `win.isFocusable()`
 
 Returns `boolean` - Whether the window can be focused.
 
@@ -1533,13 +1544,17 @@ there is only one tab in the current window.
 
 Adds a window as a tab on this window, after the tab for the window instance.
 
-#### `win.setVibrancy(type)` _macOS_
+#### `win.setVibrancy(type[, options])` _macOS_
 
 * `type` string | null - Can be `titlebar`, `selection`, `menu`, `popover`, `sidebar`, `header`, `sheet`, `window`, `hud`, `fullscreen-ui`, `tooltip`, `content`, `under-window`, or `under-page`. See
   the [macOS documentation][vibrancy-docs] for more details.
+* `options` Object (optional)
+  * `animationDuration` number (optional) - if greater than zero, the change to vibrancy will be animated over the given duration (in milliseconds).
 
 Adds a vibrancy effect to the window. Passing `null` or an empty string
-will remove the vibrancy effect on the window.
+will remove the vibrancy effect on the window. The `animationDuration` parameter only
+ animates fading in or fading out the vibrancy effect. Animating between
+ different types of vibrancy is not supported.
 
 #### `win.setBackgroundMaterial(material)` _Windows_
 

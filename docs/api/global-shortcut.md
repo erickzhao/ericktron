@@ -146,10 +146,13 @@ added:
 * `accelerators` string[] - An array of [accelerator](../tutorial/keyboard-shortcuts.md#accelerators) shortcuts.
 * `callback` Function
 
+Returns `boolean` - Whether all of the shortcuts were registered successfully. If any
+one of them fails to register, none of them stay registered.
+
 Registers a global shortcut of all `accelerator` items in `accelerators`. The `callback` is called when any of the registered shortcuts are pressed by the user.
 
 When a given accelerator is already taken by other applications, this call will
-silently fail. This behavior is intended by operating systems, since they don't
+fail and return `false`. This behavior is intended by operating systems, since they don't
 want applications to fight for global shortcuts.
 
 The following accelerators will not be registered successfully on macOS 10.14 Mojave unless

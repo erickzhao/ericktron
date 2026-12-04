@@ -137,11 +137,11 @@ The `menu` object has the following instance methods:
   - `window` [BaseWindow](base-window.md) (optional) - Default is the focused window.
   - `frame` [WebFrameMain](web-frame-main.md) (optional) - Provide the relevant frame
     if you want certain OS-level features such as Writing Tools on macOS to function correctly. Typically, this should be `params.frame` from the [`context-menu` event](web-contents.md#event-context-menu) on a WebContents, or the [`focusedFrame` property](web-contents.md#contentsfocusedframe-readonly) of a WebContents.
-  - `x` number (optional) - Default is the current mouse cursor position.
+  - `x` Integer (optional) - Default is the current mouse cursor position.
     Must be declared if `y` is declared.
-  - `y` number (optional) - Default is the current mouse cursor position.
+  - `y` Integer (optional) - Default is the current mouse cursor position.
     Must be declared if `x` is declared.
-  - `positioningItem` number (optional) _macOS_ - The index of the menu item to
+  - `positioningItem` Integer (optional) _macOS_ - The index of the menu item to
     be positioned under the mouse cursor at the specified coordinates. Default
     is -1.
   - `sourceType` string (optional) _Windows_ _Linux_ - This should map to the `menuSourceType`
@@ -208,7 +208,7 @@ Emitted when a popup is closed either manually or with `menu.closePopup()`.
 
 `menu` objects also have the following properties:
 
-#### `menu.items`
+#### `menu.items` _Readonly_
 
 A [`MenuItem[]`](menu-item.md) array containing the menu's items.
 

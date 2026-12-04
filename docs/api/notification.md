@@ -92,9 +92,8 @@ The returned notifications have their `id`, `groupId`, `title`, `subtitle`, and 
 > [!NOTE]
 > Unlike notifications created with `new Notification()`, notifications returned
 > by `getHistory()` will remain visible in Notification Center when the object
-> is garbage collected. Calling `show()` on a restored notification will remove
-> the original from Notification Center and post a new one with the same
-> properties.
+> is garbage collected. Calling `show()` on a restored notification does
+> nothing.
 
 ```js
 const { Notification, app } = require('electron')
@@ -329,12 +328,12 @@ app.whenReady().then(() => {
 })
 ```
 
-#### Event: 'failed' _macOS_ _Windows_
+#### Event: 'failed'
 
 Returns:
 
 * `event` Event
-* `error` string - The error encountered during execution of the `show()` method.
+* `error` string - The error encountered during execution of the `show()` method. On Linux this is always an empty string.
 
 Emitted when an error is encountered while creating and showing the native notification.
 
@@ -367,9 +366,8 @@ call this method before the OS will display it.
 If the notification has been shown before, this method will dismiss the previously
 shown notification and create a new one with identical properties.
 
-On macOS, calling `show()` on a notification returned by `Notification.getHistory()` will
-remove the original notification from Notification Center and post a new one with the same
-properties.
+On macOS, calling `show()` on a notification returned by `Notification.getHistory()` does
+nothing.
 
 ```js
 const { Notification, app } = require('electron')
@@ -453,11 +451,11 @@ A `boolean` property representing whether the notification is silent.
 
 A `boolean` property representing whether the notification has a reply action.
 
-#### `notification.urgency` _Linux_
+#### `notification.urgency` _Linux_ _Windows_
 
 A `string` property representing the urgency level of the notification. Can be 'normal', 'critical', or 'low'.
 
-Default is 'low' - see [NotifyUrgency](https://developer-old.gnome.org/notification-spec/#urgency-levels) for more information.
+Defaults to an empty string, which is treated as 'normal' - see [NotifyUrgency](https://developer-old.gnome.org/notification-spec/#urgency-levels) for more information.
 
 #### `notification.timeoutType` _Linux_ _Windows_
 

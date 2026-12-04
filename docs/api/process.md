@@ -48,7 +48,7 @@ beginning to load the web page or the main script.
 
 ### `process.defaultApp` _Readonly_
 
-A `boolean`. When the app is started by being passed as parameter to the default Electron executable, this
+A `boolean` (optional). When the app is started by being passed as parameter to the default Electron executable, this
 property is `true` in the main process, otherwise it is `undefined`.
 For example when running the app with `electron .`, it is `true`,
 even if the app is packaged ([`isPackaged`](app.md#appispackaged-readonly)) is `true`.
@@ -56,12 +56,13 @@ This can be useful to determine how many arguments will need to be sliced off fr
 
 ### `process.isMainFrame` _Readonly_
 
-A `boolean`, `true` when the current renderer context is the "main" renderer
+A `boolean` (optional), `true` when the current renderer context is the "main" renderer
 frame. If you want the ID of the current frame you should use `webFrame.routingId`.
+It is `undefined` outside of renderer processes.
 
 ### `process.mas` _Readonly_
 
-A `boolean`. For Mac App Store build, this property is `true`, for other builds it is
+A `boolean` (optional). For Mac App Store build, this property is `true`, for other builds it is
 `undefined`.
 
 ### `process.noAsar`
@@ -81,12 +82,12 @@ A `string` representing the path to the resources directory.
 
 ### `process.sandboxed` _Readonly_
 
-A `boolean`. When the renderer process is sandboxed, this property is `true`,
+A `boolean` (optional). When the renderer process is sandboxed, this property is `true`,
 otherwise it is `undefined`.
 
 ### `process.contextIsolated` _Readonly_
 
-A `boolean` that indicates whether the current renderer context has `contextIsolation` enabled.
+A `boolean` (optional) that indicates whether the current renderer context has `contextIsolation` enabled.
 It is `undefined` in the main process.
 
 ### `process.throwDeprecation`
@@ -128,7 +129,7 @@ A `string` representing Electron's version string.
 
 ### `process.windowsStore` _Readonly_
 
-A `boolean`. If the app is running as an MSIX package (including AppX for Windows Store),
+A `boolean` (optional). If the app is running as an MSIX package (including AppX for Windows Store),
 this property is `true`, otherwise it is `undefined`.
 
 ### `process.contextId` _Readonly_
@@ -140,8 +141,8 @@ This property is only available in the renderer process.
 
 ### `process.parentPort`
 
-A [`Electron.ParentPort`](parent-port.md) property if this is a [`UtilityProcess`](utility-process.md)
-(or `null` otherwise) allowing communication with the parent process.
+A [`Electron.ParentPort`](parent-port.md) property (optional) if this is a [`UtilityProcess`](utility-process.md)
+(or `undefined` otherwise) allowing communication with the parent process.
 
 ## Methods
 

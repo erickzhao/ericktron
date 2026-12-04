@@ -595,6 +595,8 @@ and `will-quit` events will not be emitted.
     user's normal token instead of the current elevated one. See
     [`app.canDeElevate()`](#appcandeelevate-windows).
 
+Returns `boolean` - Whether the relaunch was successfully scheduled.
+
 Relaunches the app when the current instance exits.
 
 By default, the new instance will use the same working directory and command line
@@ -743,7 +745,7 @@ If `app.getPath('logs')` is called without calling `app.setAppLogsPath()` being 
 
 * `path` string
 * `options` Object (optional)
-  * `size` string
+  * `size` string (optional) - Default is `normal`.
     * `small` - 16x16
     * `normal` - 32x32
     * `large` - 48x48 on _Linux_, 32x32 on _Windows_, unsupported on _macOS_.
@@ -1387,7 +1389,7 @@ indicates success while any other value indicates failure according to Chromium 
     Configures the DNS-over-HTTP mode. When 'off', no DoH lookups will be
     performed. When 'automatic', DoH lookups will be performed first if DoH is
     available, and insecure DNS lookups will be performed as a fallback. When
-    'secure', only DoH lookups will be performed. Defaults to 'automatic'.
+    'secure', only DoH lookups will be performed. Defaults to 'off'.
   * `secureDnsServers` string[]&#32;(optional) - A list of DNS-over-HTTP
     server templates. See [RFC8484 § 3][] for details on the template format.
     Most servers support the POST method; the template for such servers is
@@ -1662,7 +1664,7 @@ Using `basic` should be preferred if only basic information like `vendorId` or `
 
 Promise is rejected if the GPU is completely disabled, i.e. no hardware and software implementations are available.
 
-### `app.setBadgeCount([count])` _Linux_ _macOS_
+### `app.setBadgeCount([count])`
 
 * `count` Integer (optional) - If a value is provided, set the badge to the provided value otherwise, on macOS, display a plain white dot (e.g. unknown number of notifications). On Linux, if a value is not provided the badge will not display.
 
@@ -1672,6 +1674,7 @@ Sets the counter badge for current app. Setting the count to `0` will hide the
 badge.
 
 On macOS, it shows on the Dock icon. On Linux, it shows on docks and taskbars that support the LauncherEntry D-Bus API.
+On Windows, it shows as an overlay icon on the taskbar button.
 
 > [!NOTE]
 > On Linux, the badge is associated with the app's `.desktop` file, so
@@ -1683,7 +1686,7 @@ On macOS, it shows on the Dock icon. On Linux, it shows on docks and taskbars th
 > On macOS, you need to ensure that your application has the permission
 > to display notifications for this method to work.
 
-### `app.getBadgeCount()` _macOS_
+### `app.getBadgeCount()`
 
 Returns `Integer` - The current value displayed in the counter badge.
 
@@ -2064,9 +2067,9 @@ This API must be called after the `ready` event is emitted.
 A `Menu | null` property that returns [`Menu`](menu.md) if one has been set and `null` otherwise.
 Users can pass a [Menu](menu.md) to set this property.
 
-### `app.badgeCount` _Linux_ _macOS_
+### `app.badgeCount`
 
-An `Integer` property that returns the badge count for current app. Setting the count to `0` will hide the badge. Setting this with any nonzero integer shows the count on the Dock icon on macOS, or on the launcher on Linux.
+An `Integer` property that returns the badge count for current app. Setting the count to `0` will hide the badge. Setting this with any nonzero integer shows the count on the Dock icon on macOS, on the launcher on Linux, or as an overlay icon on the taskbar button on Windows.
 
 > [!NOTE]
 > On macOS, you need to ensure that your application has the permission

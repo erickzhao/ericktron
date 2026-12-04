@@ -221,7 +221,7 @@ Additionally, setting the `Connection` header to the value `upgrade` is also dis
 
 * `name` string - Specify an extra header name.
 
-Returns `string` - The value of a previously set extra header name.
+Returns `string | string[] | undefined` - The value of a previously set extra header name, or `undefined` if it has not been set.
 
 #### `request.removeHeader(name)`
 

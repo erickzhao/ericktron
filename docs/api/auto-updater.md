@@ -103,6 +103,10 @@ Returns:
 
 Emitted when there is an error while updating.
 
+> [!IMPORTANT]
+> Always add a listener for this event. Without one, an update error throws an uncaught
+> exception on macOS and causes an unhandled promise rejection on Windows.
+
 ### Event: 'checking-for-update'
 
 Emitted when checking for an available update has started.
@@ -165,11 +169,12 @@ changes:
 
 * `options` Object
   * `url` string - The update server URL. For _Windows_ MSIX, this can be either a direct link to an MSIX file (e.g., `https://example.com/update.msix`) or a JSON endpoint that returns update information (see the [Squirrel.Mac][squirrel-mac] README for more information).
-  * `headers` Record\<string, string\> (optional) _macOS_ - HTTP request headers.
+  * `headers` Record\<string, string\> (optional) _macOS_ _Windows_ - HTTP request headers. On Windows, only
+    MSIX updates use these headers; Squirrel.Windows ignores them.
   * `serverType` string (optional) _macOS_ - Can be `json` or `default`, see the [Squirrel.Mac][squirrel-mac]
     README for more information.
   * `allowAnyVersion` boolean (optional) _Windows_ - If `true`, allows downgrades to older versions for MSIX packages.
-    Defaults to `false`.
+    Squirrel.Windows ignores this option. Defaults to `false`.
 
 Sets the `url` and initialize the auto updater.
 

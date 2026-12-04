@@ -299,7 +299,7 @@ Returns:
 * `event` Event
 * `newBounds` [Rectangle](structures/rectangle.md) - Size the window is being resized to.
 * `details` Object
-  * `edge` (string) - The edge of the window being dragged for resizing. Can be `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left` or `bottom-right`.
+  * `edge` (string) - The edge of the window being dragged for resizing. Can be `bottom`, `top`, `left`, `right`, `top-left`, `top-right`, `bottom-left` or `bottom-right`.
 
 Emitted before the window is resized. Calling `event.preventDefault()` will prevent the window from being resized.
 
@@ -541,7 +541,7 @@ A `boolean` property that determines whether the window is in simple (pre-Lion) 
 
 A `boolean` property that determines whether the window is in fullscreen mode.
 
-#### `win.focusable` _Windows_ _macOS_
+#### `win.focusable`
 
 A `boolean` property that determines whether the window is focusable.
 
@@ -1155,7 +1155,7 @@ changes:
 
 Starts or stops flashing the window to attract user's attention.
 
-#### `win.setSkipTaskbar(skip)` _macOS_ _Windows_
+#### `win.setSkipTaskbar(skip)` _Windows_
 
 * `skip` boolean
 
@@ -1361,7 +1361,7 @@ Remove the window's menu bar.
 
 * `progress` Double
 * `options` Object (optional)
-  * `mode` string _Windows_ - Mode for the progress bar. Can be `none`, `normal`, `indeterminate`, `error` or `paused`.
+  * `mode` string (optional) _Windows_ - Mode for the progress bar. Can be `none`, `normal`, `indeterminate`, `error` or `paused`.
 
 Sets progress value in progress bar. Valid range is \[0, 1.0].
 
@@ -1469,6 +1469,8 @@ The `flags` is an array that can include following `string`s:
 
 * `region` [Rectangle](structures/rectangle.md) - Region of the window
 
+Returns `boolean` - Whether the operation succeeded.
+
 Sets the region of the window to show as the thumbnail image displayed when
 hovering over the window in the taskbar. You can reset the thumbnail to be
 the entire window by specifying an empty region:
@@ -1477,6 +1479,8 @@ the entire window by specifying an empty region:
 #### `win.setThumbnailToolTip(toolTip)` _Windows_
 
 * `toolTip` string
+
+Returns `boolean` - Whether the operation succeeded.
 
 Sets the toolTip that is displayed when hovering over the window thumbnail
 in the taskbar.
@@ -1675,7 +1679,7 @@ See [here](https://github.com/electron/electron/issues/48258#issuecomment-326989
 
 Returns `boolean` - whether or not content protection is currently enabled.
 
-#### `win.setFocusable(focusable)` _macOS_ _Windows_
+#### `win.setFocusable(focusable)`
 
 * `focusable` boolean
 
@@ -1683,24 +1687,24 @@ Changes whether the window can be focused.
 
 On macOS it does not remove the focus from the window.
 
-#### `win.isFocusable()` _macOS_ _Windows_
+#### `win.isFocusable()`
 
 Returns `boolean` - Whether the window can be focused.
 
 #### `win.setParentWindow(parent)`
 
-* `parent` BrowserWindow | null
+* `parent` BaseWindow | null
 
 Sets `parent` as current window's parent window, passing `null` will turn
 current window into a top-level window.
 
 #### `win.getParentWindow()`
 
-Returns `BrowserWindow | null` - The parent window or `null` if there is no parent.
+Returns `BaseWindow | null` - The parent window or `null` if there is no parent.
 
 #### `win.getChildWindows()`
 
-Returns `BrowserWindow[]` - All child windows.
+Returns `BaseWindow[]` - All child windows.
 
 #### `win.setAutoHideCursor(autoHide)` _macOS_
 

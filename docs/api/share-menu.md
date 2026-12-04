@@ -37,12 +37,12 @@ The `shareMenu` object has the following instance methods:
 #### `shareMenu.popup([options])`
 
 * `options` PopupOptions (optional)
-  * `browserWindow` [BrowserWindow](browser-window.md) (optional) - Default is the focused window.
-  * `x` number (optional) - Default is the current mouse cursor position.
+  * `window` [BaseWindow](base-window.md) (optional) - Default is the focused window.
+  * `x` Integer (optional) - Default is the current mouse cursor position.
     Must be declared if `y` is declared.
-  * `y` number (optional) - Default is the current mouse cursor position.
+  * `y` Integer (optional) - Default is the current mouse cursor position.
     Must be declared if `x` is declared.
-  * `positioningItem` number (optional) _macOS_ - The index of the menu item to
+  * `positioningItem` Integer (optional) _macOS_ - The index of the menu item to
     be positioned under the mouse cursor at the specified coordinates. Default
     is -1.
   * `callback` Function (optional) - Called when menu is closed.

@@ -55,7 +55,7 @@ The following methods are available on instances of `Extensions`:
 
 * `path` string - Path to a directory containing an unpacked Chrome extension
 * `options` Object (optional)
-  * `allowFileAccess` boolean - Whether to allow the extension to read local files over `file://`
+  * `allowFileAccess` boolean (optional) - Whether to allow the extension to read local files over `file://`
     protocol and inject content scripts into `file://` pages. This is required e.g. for loading
     DevTools extensions on `file://` URLs. Defaults to false.
 

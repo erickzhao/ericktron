@@ -126,8 +126,11 @@ Returns:
 * `errorDescription` string
 * `validatedURL` string
 * `isMainFrame` boolean
-* `frameProcessId` Integer
-* `frameRoutingId` Integer
+* `frameProcessId` Integer | undefined - `undefined` when the failure was raised
+  by `loadURL()` itself (e.g. an invalid URL, a navigation that could not be
+  started, or a navigation cancelled by `beforeunload`).
+* `frameRoutingId` Integer | undefined - `undefined` in the same cases as
+  `frameProcessId`.
 
 This event is like `did-finish-load` but emitted when the load failed.
 The full list of error codes and their meaning is available [here](https://source.chromium.org/chromium/chromium/src/+/main:net/base/net_error_list.h).
@@ -823,8 +826,9 @@ Returns:
   * `suggestedFilename` string - Suggested filename to be used when saving file through 'Save
     Link As' option of context menu.
   * `selectionRect` [Rectangle](structures/rectangle.md) - Rect representing the coordinates in the document space of the selection.
-  * `selectionStartOffset` number - Start position of the selection text.
-  * `referrerPolicy` [Referrer](structures/referrer.md) - The referrer policy of the frame on which the menu is invoked.
+  * `referrerPolicy` string - The referrer policy of the frame on which the menu is invoked.
+    Can be `default`, `unsafe-url`, `no-referrer-when-downgrade`, `no-referrer`, `origin`,
+    `strict-origin-when-cross-origin`, `same-origin` or `strict-origin`.
   * `misspelledWord` string - The misspelled word under the cursor, if any.
   * `dictionarySuggestions` string[] - An array of suggested words to show the
     user to replace the `misspelledWord`.  Only available if there is a misspelled
@@ -837,8 +841,8 @@ Returns:
     `input-datetime-local`, `input-email`, `input-file`, `input-hidden`,
     `input-image`, `input-month`, `input-number`, `input-password`, `input-radio`,
     `input-range`, `input-reset`, `input-search`, `input-submit`, `input-telephone`,
-    `input-text`, `input-time`, `input-url`, `input-week`, `output`, `range-group`,
-    `reset-button`, `select-list`, `select-multiple`, `select-one`,
+    `input-text`, `input-time`, `input-url`, `input-week`, `output`, `popover-button`,
+    `range-group`, `reset-button`, `select-multiple`, `select-one`,
     `submit-button`, and `text-area`.
   * `spellcheckEnabled` boolean - If the context is editable, whether or not spellchecking is enabled.
   * `menuSourceType` string - Input source that invoked the context menu.
@@ -2099,6 +2103,8 @@ For additional reading, refer to [Electron's IPC guide](../tutorial/ipc.md).
 * `channel` string
 * `...args` any[]
 
+Returns `boolean` - Whether the target frame was found and the message was sent.
+
 Send an asynchronous message to a specific frame in a renderer process via
 `channel`, along with arguments. Arguments will be serialized with the
 [Structured Clone Algorithm][SCA], just like [`postMessage`][], so prototype
@@ -2220,7 +2226,8 @@ End subscribing for frame presentation events.
 #### `contents.startDrag(item)`
 
 * `item` Object
-  * `file` string - The path to the file being dragged.
+  * `file` string (optional) - The path to the file being dragged. One of
+    `file` or `files` must be given.
   * `files` string[] (optional) - The paths to the files being dragged. (`files` will override `file` field)
   * `icon` [NativeImage](native-image.md) | string - The image must be
     non-empty on macOS.

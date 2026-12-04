@@ -697,6 +697,19 @@ Returns `number` - the current zoom factor.
 
 Returns `number` - the current zoom level.
 
+### `<webview>.setZoomMode(mode)`
+
+* `mode` string - Can be `default`, `isolated`, `manual`, or `disabled`.
+
+Sets the zoom mode for the guest page. See
+[`contents.setZoomMode`](web-contents.md#contentssetzoommodemode) for a
+description of the modes.
+
+### `<webview>.getZoomMode()`
+
+Returns `string` - The current zoom mode. Can be `default`, `isolated`,
+`manual`, or `disabled`.
+
 ### `<webview>.setVisualZoomLevelLimits(minimumLevel, maximumLevel)`
 
 * `minimumLevel` number
@@ -1103,8 +1116,9 @@ Returns:
   * `suggestedFilename` string - Suggested filename to be used when saving file through 'Save
     Link As' option of context menu.
   * `selectionRect` [Rectangle](structures/rectangle.md) - Rect representing the coordinates in the document space of the selection.
-  * `selectionStartOffset` number - Start position of the selection text.
-  * `referrerPolicy` [Referrer](structures/referrer.md) - The referrer policy of the frame on which the menu is invoked.
+  * `referrerPolicy` string - The referrer policy of the frame on which the menu is invoked.
+    Can be `default`, `unsafe-url`, `no-referrer-when-downgrade`, `no-referrer`, `origin`,
+    `strict-origin-when-cross-origin`, `same-origin` or `strict-origin`.
   * `misspelledWord` string - The misspelled word under the cursor, if any.
   * `dictionarySuggestions` string[] - An array of suggested words to show the
     user to replace the `misspelledWord`.  Only available if there is a misspelled
@@ -1117,8 +1131,8 @@ Returns:
     `input-datetime-local`, `input-email`, `input-file`, `input-hidden`,
     `input-image`, `input-month`, `input-number`, `input-password`, `input-radio`,
     `input-range`, `input-reset`, `input-search`, `input-submit`, `input-telephone`,
-    `input-text`, `input-time`, `input-url`, `input-week`, `output`, `range-group`,
-    `reset-button`, `select-list`, `select-multiple`, `select-one`,
+    `input-text`, `input-time`, `input-url`, `input-week`, `output`, `popover-button`,
+    `range-group`, `reset-button`, `select-multiple`, `select-one`,
     `submit-button`, and `text-area`.
   * `spellcheckEnabled` boolean - If the context is editable, whether or not spellchecking is enabled.
   * `menuSourceType` string - Input source that invoked the context menu.
